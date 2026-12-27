@@ -1,0 +1,1289 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="BhomeKaraok" />
+  <meta name="theme-color" content="#0b1510" />
+  <title>DR.BL Home Karaoke • iPad &amp; iPhone</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Ccircle cx='64' cy='64' r='62' fill='%230f7638'/%3E%3Ccircle cx='64' cy='64' r='56' fill='%2316a34a'/%3E%3Ccircle cx='64' cy='64' r='50' fill='none' stroke='%23ffffff' stroke-opacity='0.5' stroke-width='2.5'/%3E%3Ctext x='64' y='59' text-anchor='middle' font-family='sans-serif' font-weight='800' font-size='22' fill='%23ffffff'%3EBhome%3C/text%3E%3Ctext x='64' y='83' text-anchor='middle' font-family='sans-serif' font-weight='800' font-size='21' fill='%23ffffff'%3EKaraok%3C/text%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%230b1510'/%3E%3Ccircle cx='90' cy='90' r='74' fill='%230f7638'/%3E%3Ccircle cx='90' cy='90' r='67' fill='%2316a34a'/%3E%3Ccircle cx='90' cy='90' r='60' fill='none' stroke='%23ffffff' stroke-opacity='0.55' stroke-width='3'/%3E%3Ctext x='90' y='84' text-anchor='middle' font-family='sans-serif' font-weight='800' font-size='27' fill='%23ffffff'%3EBhome%3C/text%3E%3Ctext x='90' y='114' text-anchor='middle' font-family='sans-serif' font-weight='800' font-size='25' fill='%23ffffff'%3EKaraok%3C/text%3E%3C/svg%3E" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <style>
+    :root {
+      --bg: #08100c;
+      --panel: #101c16;
+      --panel-2: #15251d;
+      --border: #213a2c;
+      --accent: #22c55e;
+      --accent-dark: #15803d;
+      --text: #f0fdf4;
+      --muted: #9ca3af;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Sarabun", "Noto Sans Thai", sans-serif;
+      overflow-x: hidden;
+      min-height: 100dvh;
+    }
+    body {
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    .glass-card {
+      background: linear-gradient(180deg, rgba(21,37,29,0.92), rgba(14,26,20,0.96));
+      border: 1px solid var(--border);
+      border-radius: 16px;
+    }
+    .btn-tap {
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border-radius: 12px;
+      font-weight: 600;
+      transition: transform 0.12s ease, background 0.15s ease, opacity 0.15s ease;
+      cursor: pointer;
+      user-select: none;
+    }
+    .btn-tap:active { transform: scale(0.97); }
+    .btn-tap:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary {
+      background: linear-gradient(135deg, #22c55e, #15803d);
+      color: #ffffff;
+      border: none;
+    }
+    .btn-outline {
+      background: rgba(255,255,255,0.05);
+      color: #dcfce7;
+      border: 1px solid #2b4c3a;
+    }
+    .btn-outline:hover { background: rgba(34,197,94,0.14); border-color: #22c55e; }
+    .video-box {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #000;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid #244031;
+    }
+    .video-box iframe, .video-box #ytPlayer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    /* Stage fullscreen overlay mode */
+    body.stage-mode header,
+    body.stage-mode #sideColumn,
+    body.stage-mode #micPanel,
+    body.stage-mode #mobileInfoBar {
+      display: none !important;
+    }
+    body.stage-mode #mainGrid {
+      grid-template-columns: 1fr !important;
+      max-width: 100% !important;
+      padding: 8px !important;
+    }
+    body.stage-mode .video-box {
+      height: calc(100dvh - 96px);
+      aspect-ratio: auto;
+    }
+    .tab-btn {
+      flex: 1;
+      min-height: 42px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #a7f3d0;
+      background: transparent;
+      border: 1px solid transparent;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: linear-gradient(135deg, #22c55e, #15803d);
+      color: #ffffff;
+    }
+    .queue-scroll {
+      max-height: 52dvh;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    @media (min-width: 1024px) {
+      .queue-scroll { max-height: 60dvh; }
+    }
+    .toast-box {
+      position: fixed;
+      left: 50%;
+      bottom: calc(20px + env(safe-area-inset-bottom));
+      transform: translateX(-50%) translateY(20px);
+      background: rgba(15, 36, 25, 0.96);
+      border: 1px solid #22c55e;
+      color: #ecfdf5;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 90;
+      max-width: 92vw;
+      text-align: center;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+    }
+    .toast-box.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+    .toast-box.err {
+      border-color: #ef4444;
+      background: rgba(69, 10, 10, 0.96);
+    }
+    .mic-bar-track {
+      height: 8px;
+      border-radius: 999px;
+      background: #1f3528;
+      overflow: hidden;
+    }
+    .mic-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #22c55e, #facc15, #f97316);
+      transition: width 0.08s linear;
+    }
+  </style>
+</head>
+<body>
+  <!-- Header -->
+  <header class="sticky top-0 z-30 border-b border-emerald-950/80 bg-[#08100c]/95 backdrop-blur-md px-3 sm:px-5 py-2.5">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2.5">
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-full bg-gradient-to-b from-green-500 to-green-700 border-2 border-white/40 flex flex-col items-center justify-center leading-none shrink-0 shadow-md">
+          <span class="text-[8px] font-extrabold text-white tracking-tight">Bhome</span>
+          <span class="text-[7.5px] font-extrabold text-white tracking-tight">Karaok</span>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-extrabold text-white leading-tight">DR.BL Home Karaoke</h1>
+            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">iPad / iPhone</span>
+          </div>
+          <p class="text-[11px] text-emerald-200/70 hidden sm:block">เล่นตรงบน iPad &amp; iPhone ไม่ต้องเปิด PC • รองรับไฟล์คิว .json ของเวอร์ชันคอม</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button type="button" id="stageModeBtn" class="btn-tap btn-outline px-3 text-xs sm:text-sm">
+          📺 โหมดเวที / TV
+        </button>
+        <button type="button" id="helpModalBtn" class="btn-tap btn-outline px-3 text-xs sm:text-sm">
+          📲 วิธีเพิ่มลงหน้าจอ
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main id="mainGrid" class="max-w-7xl mx-auto p-3 sm:p-4 grid grid-cols-1 lg:grid-cols-12 gap-4">
+    <!-- Left / Top: Player & Controls -->
+    <section class="lg:col-span-7 flex flex-col gap-3">
+      <div class="glass-card p-3 sm:p-4 flex flex-col gap-3">
+        <!-- Video Stage -->
+        <div class="video-box" id="videoBox">
+          <div id="ytPlayer"></div>
+          <div id="emptyStageOverlay" class="absolute inset-0 flex flex-col items-center justify-center text-center p-4 bg-gradient-to-b from-[#0b1811] to-[#060c09] z-10">
+            <div class="w-16 h-16 rounded-full bg-emerald-600/20 border border-emerald-500/50 flex items-center justify-center text-3xl mb-3">🎤</div>
+            <div class="text-base sm:text-lg font-bold text-white mb-1">พร้อมร้องคาราโอเกะบน iPad &amp; iPhone</div>
+            <p class="text-xs sm:text-sm text-emerald-200/75 max-w-md mb-4">เลือกเพลงจากชุดปาร์ตี้ 60 เพลงด้านขวา หรือกดปุ่มด้านล่างเพื่อเริ่มร้องทันที</p>
+            <button type="button" id="quickStartBtn" class="btn-tap btn-primary px-5 text-sm">
+              ▶ เริ่มเล่นชุดปาร์ตี้ 60 เพลง
+            </button>
+          </div>
+          <!-- Floating Stage HUD -->
+          <div id="stageHud" class="hidden absolute top-3 left-3 right-3 flex items-center justify-between gap-2 pointer-events-none z-20">
+            <div class="bg-black/70 backdrop-blur px-3 py-1.5 rounded-full text-xs text-emerald-200 border border-emerald-500/40 truncate">
+              เพลงถัดไป: <span id="stageNextText" class="font-bold text-white">-</span>
+            </div>
+            <button type="button" id="exitStageBtn" class="pointer-events-auto btn-tap bg-black/80 text-white border border-white/30 px-3 text-xs">
+              ✕ ออกโหมดเวที
+            </button>
+          </div>
+        </div>
+
+        <!-- Now Playing Info -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="min-w-0 flex-1">
+            <div id="nowTitle" class="text-base sm:text-lg font-bold text-white truncate">ยังไม่ได้เลือกเพลง</div>
+            <div id="nowMeta" class="text-xs text-emerald-200/70 truncate">ชุดปาร์ตี้ 60 เพลงพร้อมเล่น • รองรับ AirPlay / ต่อสาย HDMI ออกทีวี</div>
+          </div>
+          <div id="liveScoreBadge" class="hidden px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 text-xs font-bold">
+            คะแนนสด: --
+          </div>
+        </div>
+
+        <!-- Touch Playback Controls -->
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+          <button type="button" id="prevBtn" class="btn-tap btn-outline text-xs sm:text-sm">⏮ เพลงก่อน</button>
+          <button type="button" id="playPauseBtn" class="btn-tap btn-primary text-xs sm:text-sm">▶ เล่น / หยุด</button>
+          <button type="button" id="nextBtn" class="btn-tap btn-outline text-xs sm:text-sm">⏭ เพลงถัดไป</button>
+          <button type="button" id="restartBtn" class="btn-tap btn-outline text-xs sm:text-sm">↺ เริ่มใหม่</button>
+          <button type="button" id="openYtAppBtn" class="btn-tap btn-outline text-xs sm:text-sm col-span-2 sm:col-span-1">↗ YouTube</button>
+        </div>
+
+        <!-- Playback Speed (optional fun/practice control that works natively in YT IFrame) -->
+        <div id="mobileInfoBar" class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-emerald-900/60 text-xs text-emerald-200/80">
+          <div class="flex items-center gap-1.5">
+            <span>ความเร็วเพลง:</span>
+            <button type="button" data-rate="0.75" class="rate-btn px-2 py-1 rounded-md bg-white/5 border border-emerald-900">0.75x</button>
+            <button type="button" data-rate="1" class="rate-btn px-2 py-1 rounded-md bg-emerald-600 text-white border border-emerald-500">1x ปกติ</button>
+            <button type="button" data-rate="1.25" class="rate-btn px-2 py-1 rounded-md bg-white/5 border border-emerald-900">1.25x</button>
+          </div>
+          <div class="text-[11px] text-emerald-300/75">💡 ต่อทีวี: ใช้ AirPlay หรือสาย USB-C/Lightning → HDMI</div>
+        </div>
+      </div>
+
+      <!-- Mic Scoring & Recording Panel -->
+      <div id="micPanel" class="glass-card p-3 sm:p-4 flex flex-col gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="text-base">🎙️</span>
+            <h2 class="text-sm sm:text-base font-bold text-white">ให้คะแนนการร้อง &amp; อัดเสียง (สูตร DR.BL)</h2>
+          </div>
+          <label class="flex items-center gap-2 text-xs text-emerald-200 cursor-pointer select-none">
+            <input type="checkbox" id="autoScoreToggle" class="w-4 h-4 accent-emerald-500" />
+            <span>วัดคะแนนอัตโนมัติทีละเพลง</span>
+          </label>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="micToggleBtn" class="btn-tap btn-primary px-4 text-xs sm:text-sm">
+            🎤 เริ่มวัดคะแนน (เปิดไมค์)
+          </button>
+          <button type="button" id="finishScoreBtn" class="btn-tap btn-outline px-3 text-xs sm:text-sm" disabled>
+            🏆 สรุปคะแนนตอนนี้
+          </button>
+          <span id="micTimer" class="text-xs font-mono text-emerald-300 ml-auto">00:00</span>
+        </div>
+
+        <div>
+          <div class="flex justify-between text-[11px] text-emerald-200/75 mb-1">
+            <span>ระดับเสียงไมโครโฟน (Pitch 45% • พลังเสียง 30% • ความต่อเนื่อง 25%)</span>
+            <span id="micLevelText">0%</span>
+          </div>
+          <div class="mic-bar-track"><div id="micBarFill" class="mic-bar-fill"></div></div>
+        </div>
+
+        <!-- Score History -->
+        <div id="scoreHistoryWrap" class="hidden pt-2 border-t border-emerald-900/60">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-xs font-bold text-emerald-300">ประวัติคะแนนรอบนี้</span>
+            <button type="button" id="clearHistoryBtn" class="text-[11px] text-rose-300 underline">ล้างประวัติ</button>
+          </div>
+          <div id="scoreHistoryList" class="flex flex-col gap-1.5 max-h-36 overflow-y-auto"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right / Bottom: Queue, Add Song, Saved Sets -->
+    <section id="sideColumn" class="lg:col-span-5 flex flex-col gap-3">
+      <div class="glass-card p-3 sm:p-4 flex flex-col gap-3">
+        <!-- Tabs -->
+        <div class="flex gap-1.5 p-1 rounded-xl bg-black/35 border border-emerald-950">
+          <button type="button" id="tabQueueBtn" class="tab-btn active">📋 คิวเพลง (<span id="queueCountTab">0</span>)</button>
+          <button type="button" id="tabAddBtn" class="tab-btn">➕ เพิ่มเพลง</button>
+          <button type="button" id="tabSetsBtn" class="tab-btn">📁 ชุดเพลง (<span id="setsCountTab">0</span>/10)</button>
+        </div>
+
+        <!-- TAB 1: QUEUE -->
+        <div id="panelQueue" class="flex flex-col gap-2.5">
+          <div class="flex flex-wrap items-center gap-2">
+            <input type="text" id="queueFilterInput" placeholder="ค้นหาในคิวเพลงนี้..." class="flex-1 min-w-[140px] h-10 px-3 rounded-xl bg-black/40 border border-emerald-900 text-sm text-white placeholder-emerald-200/40 focus:outline-none focus:border-emerald-500" />
+            <button type="button" id="saveCurrentSetBtn" class="btn-tap btn-outline px-3 text-xs">💾 บันทึกชุด</button>
+            <button type="button" id="clearQueueBtn" class="btn-tap btn-outline px-3 text-xs text-rose-200">ล้างคิว</button>
+          </div>
+          <div id="queueList" class="queue-scroll flex flex-col gap-2 pr-0.5"></div>
+        </div>
+
+        <!-- TAB 2: ADD SONG -->
+        <div id="panelAdd" class="hidden flex flex-col gap-3">
+          <div class="p-3 rounded-xl bg-black/30 border border-emerald-900/70 flex flex-col gap-2">
+            <label for="ytUrlInput" class="text-xs font-bold text-emerald-300">วางลิงก์ YouTube หรือรหัสวิดีโอ 11 หลัก</label>
+            <div class="flex gap-2">
+              <input type="text" id="ytUrlInput" placeholder="https://youtu.be/... หรือวางลิงก์ YouTube" class="flex-1 h-11 px-3 rounded-xl bg-black/50 border border-emerald-800 text-sm text-white placeholder-emerald-200/40 focus:outline-none focus:border-emerald-400" />
+              <button type="button" id="addUrlBtn" class="btn-tap btn-primary px-4 text-xs sm:text-sm shrink-0">+ เพิ่มคิว</button>
+            </div>
+            <input type="text" id="ytCustomTitleInput" placeholder="ชื่อเพลง (เว้นว่างไว้ ระบบจะดึงชื่อจาก YouTube อัตโนมัติ)" class="h-10 px-3 rounded-xl bg-black/40 border border-emerald-900 text-xs text-white placeholder-emerald-200/40 focus:outline-none focus:border-emerald-500" />
+          </div>
+
+          <div class="p-3 rounded-xl bg-black/30 border border-emerald-900/70 flex flex-col gap-2">
+            <label for="ytSearchInput" class="text-xs font-bold text-emerald-300">หาเพลงคาราโอเกะบน YouTube (แล้วคัดลอกลิงก์มาวาง)</label>
+            <div class="flex gap-2">
+              <input type="text" id="ytSearchInput" placeholder="พิมพ์ชื่อเพลงหรือศิลปิน เช่น อัสนี วสันต์" class="flex-1 h-11 px-3 rounded-xl bg-black/50 border border-emerald-800 text-sm text-white placeholder-emerald-200/40 focus:outline-none focus:border-emerald-400" />
+              <button type="button" id="openYtSearchBtn" class="btn-tap btn-outline px-3 text-xs shrink-0">🔍 ค้นหา YT</button>
+            </div>
+          </div>
+
+          <div class="p-3 rounded-xl bg-black/30 border border-emerald-900/70 flex flex-col gap-2">
+            <label for="bulkUrlsInput" class="text-xs font-bold text-emerald-300">วางหลายลิงก์พร้อมกัน (1 ลิงก์ต่อบรรทัด สูงสุด 60 เพลง)</label>
+            <textarea id="bulkUrlsInput" rows="4" placeholder="https://www.youtube.com/watch?v=...&#10;https://youtu.be/..." class="w-full p-2.5 rounded-xl bg-black/50 border border-emerald-800 text-xs text-white placeholder-emerald-200/40 focus:outline-none focus:border-emerald-400"></textarea>
+            <button type="button" id="addBulkBtn" class="btn-tap btn-outline text-xs">+ เพิ่มทั้งหมดลงคิว</button>
+          </div>
+        </div>
+
+        <!-- TAB 3: SAVED SETS & JSON IMPORT/EXPORT -->
+        <div id="panelSets" class="hidden flex flex-col gap-3">
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" id="importJsonBtn" class="btn-tap btn-primary text-xs sm:text-sm">⬆ นำเข้าไฟล์ .json</button>
+            <button type="button" id="exportAllJsonBtn" class="btn-tap btn-outline text-xs sm:text-sm">⬇ ส่งออกคิวนี้ .json</button>
+            <input type="file" id="jsonFileInput" accept=".json,application/json" class="hidden" />
+          </div>
+          <p class="text-[11px] text-emerald-200/70">รองรับไฟล์ <code>Party_60_Songs_1600_1900.json</code>, <code>Party_60_Songs_Original_MV.json</code> และไฟล์คิวที่ส่งออกจาก DR.BL Home Karaoke บน PC</p>
+          <div id="savedSetsList" class="queue-scroll flex flex-col gap-2"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Score Celebration Modal -->
+  <div id="scoreModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-card max-w-md w-full p-6 text-center flex flex-col items-center gap-3 border-emerald-500/60">
+      <div class="text-xs font-bold uppercase tracking-wider text-emerald-300">ผลคะแนนคาราโอเกะ</div>
+      <div id="modalSongTitle" class="text-sm font-semibold text-white/90 line-clamp-2">-</div>
+      <div class="flex items-center justify-center gap-4 my-1">
+        <div id="modalScoreNum" class="text-6xl font-black text-emerald-400">92</div>
+        <div id="modalGradeBadge" class="w-16 h-16 rounded-2xl bg-gradient-to-br from-emerald-400 to-green-700 text-white text-3xl font-black flex items-center justify-center shadow-lg">S</div>
+      </div>
+      <p id="modalScoreMsg" class="text-sm text-emerald-100">-</p>
+      <div class="grid grid-cols-3 gap-2 w-full text-xs bg-black/35 p-3 rounded-xl border border-emerald-900">
+        <div><div class="text-emerald-300/70">ความนิ่งเสียง</div><div id="modalPitch" class="text-base font-bold text-white">--</div></div>
+        <div><div class="text-emerald-300/70">พลังเสียง</div><div id="modalEnergy" class="text-base font-bold text-white">--</div></div>
+        <div><div class="text-emerald-300/70">ความต่อเนื่อง</div><div id="modalFlow" class="text-base font-bold text-white">--</div></div>
+      </div>
+      <button type="button" id="closeScoreModalBtn" class="btn-tap btn-primary w-full mt-1 text-sm">ร้องเพลงถัดไปเลย!</button>
+    </div>
+  </div>
+
+  <!-- Save Set Modal -->
+  <div id="saveSetModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-card max-w-sm w-full p-5 flex flex-col gap-3">
+      <h3 class="text-base font-bold text-white">บันทึกชุดคิวเพลง (สูงสุด 60 เพลง)</h3>
+      <input type="text" id="saveSetNameInput" placeholder="ตั้งชื่อชุดเพลง เช่น ปาร์ตี้ปีใหม่" class="h-11 px-3 rounded-xl bg-black/50 border border-emerald-800 text-sm text-white focus:outline-none focus:border-emerald-400" />
+      <div class="flex gap-2 justify-end">
+        <button type="button" id="cancelSaveSetBtn" class="btn-tap btn-outline px-4 text-xs">ยกเลิก</button>
+        <button type="button" id="confirmSaveSetBtn" class="btn-tap btn-primary px-4 text-xs">บันทึกชุดเพลง</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- iPad / iPhone Home Screen Guide Modal -->
+  <div id="helpModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-card max-w-md w-full p-5 flex flex-col gap-3 text-sm">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-emerald-300">📲 วิธีใช้งานบน iPad / iPhone ไม่ต้องเปิด PC</h3>
+        <button type="button" id="closeHelpModalBtn" class="text-emerald-200 text-lg px-2">✕</button>
+      </div>
+      <ol class="list-decimal pl-5 space-y-2 text-xs sm:text-sm text-emerald-50/90 leading-relaxed">
+        <li>อัปโหลดไฟล์นี้ (เปลี่ยนชื่อเป็น <code>index.html</code>) ขึ้น <strong>Netlify Drop</strong> หรือ <strong>GitHub Pages</strong> ฟรี เพื่อให้ได้ลิงก์ <code>https://...</code></li>
+        <li>เปิดลิงก์นั้นด้วย <strong>Safari</strong> บน iPad หรือ iPhone</li>
+        <li>แตะปุ่ม <strong>แชร์ (Share)</strong> → เลือก <strong>เพิ่มไปยังหน้าจอโฮม (Add to Home Screen)</strong> จะได้ไอคอนวงกลมสีเขียว <strong>BhomeKaraok</strong> เหมือนแอปจริง</li>
+        <li>เปิดร้องได้ทุกที่โดยไม่ต้องเปิด PC และกด <strong>📺 โหมดเวที / TV</strong> คู่กับ AirPlay หรือสาย HDMI ออกทีวีได้ทันที</li>
+      </ol>
+      <div class="text-[11px] text-emerald-200/75 bg-black/35 p-2.5 rounded-xl border border-emerald-900">
+        หมายเหตุ: การเล่นผ่าน Safari แบบไม่ใช้ PC จะเล่นวิดีโอ YouTube โดยตรง จึงแนะนำใช้ชุดเพลงคาราโอเกะ (ตัดเสียงร้องมาแล้ว) เพื่อเสียงที่คมชัดที่สุดครับ
+      </div>
+    </div>
+  </div>
+
+  <div id="toastBox" class="toast-box"></div>
+
+  <script>
+    const PRESET_PARTY_60 = [{"channel": "YouTube Karaoke", "duration": "", "id": "VmCaPXarBjA", "is_karaoke": true, "thumbnail": "https://i.ytimg.com/vi/VmCaPXarBjA/hqdefault.jpg", "title": "ยากยิ่งนัก วงชาตรี #karaoke #คาราโอเกะ"}, {"channel": "KunNewlifeChannel", "duration": "", "id": "et9ioFHbGfA", "is_karaoke": true, "thumbnail": "https://i.ytimg.com/vi/et9ioFHbGfA/hqdefault.jpg", "title": "มนต์ไทรโยค - ดิอินโนเซ้นท์ [MV KARAOKE STEREO]"}, {"channel": "MUSIC TRAIN OFFICIAL", "duration": "", "id": "EdRxfYSMwyM", "is_karaoke": true, "thumbnail": "https://i.ytimg.com/vi/EdRxfYSMwyM/hqdefault.jpg", "title": "รักคือฝันไป - สาว สาว สาว [ Official Karaoke ]"}, {"channel": "GMM Karaoke", "duration": "", "id": "ms_mHsHCpUU", "is_karaoke": true, "thumbnail": "https://i.ytimg.com/vi/ms_mHsHCpUU/hqdefault.jpg", "title": "คาราโอเกะ รักเธอเสมอ (Ruk-Tur-Sa-Mur) - อัสนี วสันต์ โชติกุล [ Original Karaoke ]"}, {"channel": "GMM Karaoke", "duration": "", "id": "m9xbARofSCE", "is_karaoke": true, "thumbnail": "https://i.ytimg.com/vi/m9xbARofSCE/hqdefault.jpg", "title": "คาราโอเกะ พริกขี้หนู - เบิร์ด ธงไชย"}, {"channel": "KITA KARAOKE", "duration": "", "id": "X3eR7ySACfE", "is_karaoke": true, "thumbnail": "https://i.ytimg.com/vi/X3eR7ySACfE/hqdefault.jpg", "title": "ถอยดีกว่า - อ้อม สุนิสา สุขบุญสังข์ (คาราโอเกะ)"}, {"channel": "KARAOKE SOUND MUSIC", "duration": "", "id": "T9YFvljDsuA", "is_karaoke": true, "thumbnail": "https://i.ytimg.com/vi/T9YFvljDsuA/hqdefault.jpg", "title": "น้ำตาคลอ - กษาปณ์ จำปาดิบ (คาราโอเกะ)"}, {"channel": "music_kara4u", "duration": "", "id": "9-Z9Clbko58", "is_karaoke": true, "thumbnail": "https://i.ytimg.com/vi/9-Z9Clbko58/hqdefault.jpg", "title": "รักครั้งแรก วงชาตรี #karaoke #คาราโอเกะ"}, {"channel": "Nongnait", "duration": "", "id": "bo6hK35aYs0", "is_karaoke": true, "thumbnail": "https://i.ytimg.com/vi/bo6hK35aYs0/hqdefault.jpg", "title": "เพียงกระซิบ - ดิอินโนเซ้นท์ / Karaoke คาราโอเกะ"}, {"channel": "Nongnait", "duration": "", "id": "XhW6SdhXpck", "is_karaoke": true, "thumbnail": "https://i.ytimg.com/vi/XhW6SdhXpck/hqdefault.jpg", "title": "เห็นใจกันหน่อย - ดิอินโนเซ้นท์ / Karaoke คาราโอเกะ"}, {"channel": "GMM Karaoke", "duration": "", "id": "fx5GCJzuVLw", "is_karaoke": true, "thumbnail": "https://i.ytimg.com/vi/fx5GCJzuVLw/hqdefault.jpg", "title": "คาราโอเกะ ได้อย่างเสียอย่าง (Dai-Yahng-Sia-Yahng) - อัสนี วสันต์ โชติกุล [ Original Karaoke ]"}, {"channel": "GMM Karaoke", "duration": "", "id": "kVaUl26up6I", "is_karaoke": true, "thumbnail": "https://i.ytimg.com/vi/kVaUl26up6I/hqdefault.jpg", "title": "คาราโอเกะ เติมน้ำมัน (Term-Num-Mun) - ไมโคร [ Original Karaoke ]"}, {"channel": "wesingingkaraoke", "duration": "", "id": "PjwTxWLKbfU", "is_karaoke": true, "thumbnail": "https://i.ytimg.com/vi/PjwTxWLKbfU/hqdefault.jpg", "title": "สัญญาใจ วงชาตรี karaoke คาราโอเกะ"}, {"channel": "GMM Karaoke", "duration": "", "id": "EanSrySYX90", "is_karaoke": true, "thumbnail": "https://i.ytimg.com/vi/EanSrySYX90/hqdefault.jpg", "title": "คาราโอเกะ คำลาแฟนเก่า (Kam-La-Fan-Kao) - ศาล สานศิลป์ [ Original Karaoke ]"}, {"channel": "YouTube Karaoke", "duration": "", "id": "e_05e_R_guc", "is_karaoke": true, "thumbnail": "https://i.ytimg.com/vi/e_05e_R_guc/hqdefault.jpg", "title": "รักฉันนั้นเพื่อเธอ พิงค์ แพนเตอร์ #คาราโอเกะ #karaoke"}, {"channel": "Sing King", "duration": "", "id": "bwiYjnW23Os", "is_karaoke": true, "thumbnail": "https://i.ytimg.com/vi/bwiYjnW23Os/hqdefault.jpg", "title": "Sixpence None The Richer - Kiss Me (Karaoke Version)"}, {"channel": "GMM Karaoke", "duration": "", "id": "z6eKlQ7JdJE", "is_karaoke": true, "thumbnail": "https://i.ytimg.com/vi/z6eKlQ7JdJE/hqdefault.jpg", "title": "คาราโอเกะ เอาไปเลย - ไมโคร"}, {"channel": "jambosound", "duration": "", "id": "KQzZxrFjxso", "is_karaoke": true, "thumbnail": "https://i.ytimg.com/vi/KQzZxrFjxso/hqdefault.jpg", "title": "บ้าหอบฟาง - อัสนี-วสันต์ | คาราโอเกะ | By แจ่มโบ๊ะซาวด์"}, {"channel": "GMM Karaoke", "duration": "", "id": "YYkzdE0npCM", "is_karaoke": true, "thumbnail": "https://i.ytimg.com/vi/YYkzdE0npCM/hqdefault.jpg", "title": "คาราโอเกะ เสียมั้ย - อำพล ลำพูน"}, {"channel": "GMM Karaoke", "duration": "", "id": "JbEGxzQyTCI", "is_karaoke": true, "thumbnail": "https://i.ytimg.com/vi/JbEGxzQyTCI/hqdefault.jpg", "title": "คาราโอเกะ รักไม่ยอมเปลี่ยนแปลง (Ruk-Mai-Yaum-Plien-Plang) - ติ๊ก ชีโร่ [ Original Karaoke ]"}, {"channel": "XoX Karaoke", "duration": "", "id": "j_3GeOlB9zU", "is_karaoke": true, "thumbnail": "https://i.ytimg.com/vi/j_3GeOlB9zU/hqdefault.jpg", "title": "ผ้าเช็ดหน้า - ไทรอัมพ์ส คิงดอม คาราโอเกะ"}, {"channel": "GMM Karaoke", "duration": "", "id": "feicn1Coquc", "is_karaoke": true, "thumbnail": "https://i.ytimg.com/vi/feicn1Coquc/hqdefault.jpg", "title": "คาราโอเกะ ฝากเลี้ยง - เจ เจตริน"}, {"channel": "GMM Karaoke", "duration": "", "id": "dZx7KGGmgXw", "is_karaoke": true, "thumbnail": "https://i.ytimg.com/vi/dZx7KGGmgXw/hqdefault.jpg", "title": "คาราโอเกะ สลัด...สะบัด - มอส ปฏิภาณ [Grammy RS 90'sVersary]"}, {"channel": "GMM Karaoke", "duration": "", "id": "6eYElksJEY4", "is_karaoke": true, "thumbnail": "https://i.ytimg.com/vi/6eYElksJEY4/hqdefault.jpg", "title": "คาราโอเกะ รบกวนมารักกัน - TATA YOUNG [Grammy RS 90'sVersary]"}, {"channel": "RSMUSIC-XThailand", "duration": "", "id": "WoLKyXc6Da8", "is_karaoke": true, "thumbnail": "https://i.ytimg.com/vi/WoLKyXc6Da8/hqdefault.jpg", "title": "เกรงใจ feat.Dome : Raptor [Official Karaoke]"}, {"channel": "RS Music", "duration": "", "id": "c7iU3PXnCtU", "is_karaoke": true, "thumbnail": "https://i.ytimg.com/vi/c7iU3PXnCtU/hqdefault.jpg", "title": "ซ่าส์...(สั่นๆ) : D2B [Official Karaoke]"}, {"channel": "Sing King", "duration": "", "id": "FsUa8P-L2Ag", "is_karaoke": true, "thumbnail": "https://i.ytimg.com/vi/FsUa8P-L2Ag/hqdefault.jpg", "title": "Gloria Gaynor - I Will Survive (Karaoke Version)"}, {"channel": "OkeOnline", "duration": "", "id": "CmIbffU5PXM", "is_karaoke": true, "thumbnail": "https://i.ytimg.com/vi/CmIbffU5PXM/hqdefault.jpg", "title": "ใจนักเลง คาราโอเกะ"}, {"channel": "RS Music", "duration": "", "id": "11MfOPVqRfY", "is_karaoke": true, "thumbnail": "https://i.ytimg.com/vi/11MfOPVqRfY/hqdefault.jpg", "title": "ไม่มีที่ไป : TOUCH [Official Karaoke]"}, {"channel": "YouTube Karaoke", "duration": "", "id": "4aIN2GDNlS8", "is_karaoke": true, "thumbnail": "https://i.ytimg.com/vi/4aIN2GDNlS8/hqdefault.jpg", "title": "มือที่สาม - ทัช ณ ตะกั่วทุ่ง (คาราโอเกะ - ตัดเสียงร้อง)"}, {"channel": "GMM Karaoke", "duration": "", "id": "UL_S-SYWOMU", "is_karaoke": true, "thumbnail": "https://i.ytimg.com/vi/UL_S-SYWOMU/hqdefault.jpg", "title": "คาราโอเกะ เสียดาย - เบิร์ด ธงไชย"}, {"channel": "GMM Karaoke", "duration": "", "id": "lJaVPmy9reI", "is_karaoke": true, "thumbnail": "https://i.ytimg.com/vi/lJaVPmy9reI/hqdefault.jpg", "title": "คาราโอเกะ ฉันอยู่ตรงนี้ (Chun-Yoo-Trong-Nee) - BLACKHEAD [ Original Karaoke ]"}, {"channel": "karaoke8125", "duration": "", "id": "OpaaZEXvph0", "is_karaoke": true, "thumbnail": "https://i.ytimg.com/vi/OpaaZEXvph0/hqdefault.jpg", "title": "หึง : D2B [KARAOKE]"}, {"channel": "YouTube Karaoke", "duration": "", "id": "jab5890tO20", "is_karaoke": true, "thumbnail": "https://i.ytimg.com/vi/jab5890tO20/hqdefault.jpg", "title": "สุดใจ - พงษ์สิทธิ์ คำภีร์ | เพื่อชีวิต คาราโอเกะ"}, {"channel": "GMM Karaoke", "duration": "", "id": "IUYF_URpjfg", "is_karaoke": true, "thumbnail": "https://i.ytimg.com/vi/IUYF_URpjfg/hqdefault.jpg", "title": "คาราโอเกะ ร่ำไร - อัสนี วสันต์ โชติกุล"}, {"channel": "GMM Karaoke", "duration": "", "id": "TWtzMWr75yU", "is_karaoke": true, "thumbnail": "https://i.ytimg.com/vi/TWtzMWr75yU/hqdefault.jpg", "title": "คาราโอเกะ หยุดมันเอาไว้ - หนุ่ย อำพล Original Karaoke"}, {"channel": "GMM Karaoke", "duration": "", "id": "53Ac6dvQN_Y", "is_karaoke": true, "thumbnail": "https://i.ytimg.com/vi/53Ac6dvQN_Y/hqdefault.jpg", "title": "คาราโอเกะ ซมซาน (Som-Sarn) - LOSO [ Original Karaoke ]"}, {"channel": "GMM Karaoke", "duration": "", "id": "hTvWQeSnALM", "is_karaoke": true, "thumbnail": "https://i.ytimg.com/vi/hTvWQeSnALM/hqdefault.jpg", "title": "คาราโอเกะ เจ้าช่อมาลี (Jow-Chau-Mah-Lee) - Mr. Team [ Original Karaoke ]"}, {"channel": "GMM Karaoke", "duration": "", "id": "kLE-PbOYR_E", "is_karaoke": true, "thumbnail": "https://i.ytimg.com/vi/kLE-PbOYR_E/hqdefault.jpg", "title": "คาราโอเกะ กรุงเทพมหานคร (Krung-Tep-Ma-Ha-Na-Korn) - อัสนี วสันต์ [ Original Karaoke ]"}, {"channel": "GMM Karaoke", "duration": "", "id": "-EjXUi6X3ug", "is_karaoke": true, "thumbnail": "https://i.ytimg.com/vi/-EjXUi6X3ug/hqdefault.jpg", "title": "คาราโอเกะ แมลง - ทาทายัง"}, {"channel": "GMM Karaoke", "duration": "", "id": "oFs6dbjZI9M", "is_karaoke": true, "thumbnail": "https://i.ytimg.com/vi/oFs6dbjZI9M/hqdefault.jpg", "title": "คาราโอเกะ O.K. นะคะ (OK.-Na-Ka) - แคทรียา อิงลิช [ Original Karaoke ]"}, {"channel": "GMM Karaoke", "duration": "", "id": "GkfG-DThqjc", "is_karaoke": true, "thumbnail": "https://i.ytimg.com/vi/GkfG-DThqjc/hqdefault.jpg", "title": "คาราโอเกะ ผีเสื้อราตรี (Pee-Surah-Rah-Tree) - แคทรียา อิงลิช [ Original Karaoke ]"}, {"channel": "TPMUSIC1234", "duration": "", "id": "4Up6vZ41wKs", "is_karaoke": true, "thumbnail": "https://i.ytimg.com/vi/4Up6vZ41wKs/hqdefault.jpg", "title": "จีนี่ จ๋า - 2002 ราตรี คาราโอเกะ cover rock"}, {"channel": "GMM Karaoke", "duration": "", "id": "VtaZX_Yi0vM", "is_karaoke": true, "thumbnail": "https://i.ytimg.com/vi/VtaZX_Yi0vM/hqdefault.jpg", "title": "คาราโอเกะ พูดอีกที (Pood-Eek-Tee) - คริสติน่า อากีล่าร์ [ Original Karaoke ]"}, {"channel": "RS Music", "duration": "", "id": "KnHeAxjZPzw", "is_karaoke": true, "thumbnail": "https://i.ytimg.com/vi/KnHeAxjZPzw/hqdefault.jpg", "title": "สมชายฯ (สมชายจดปลายเท้า) : เต๋า สมชาย [Official karaoke]"}, {"channel": "GMM Karaoke", "duration": "", "id": "Szj_tYgUydA", "is_karaoke": true, "thumbnail": "https://i.ytimg.com/vi/Szj_tYgUydA/hqdefault.jpg", "title": "คาราโอเกะ คนใจง่าย (Kon-Jai-Ngai) - ไอซ์ ศรัณยู [ Original Karaoke ]"}, {"channel": "Sing King", "duration": "", "id": "oLShwvZopls", "is_karaoke": true, "thumbnail": "https://i.ytimg.com/vi/oLShwvZopls/hqdefault.jpg", "title": "4 Non Blondes - What's Up (Karaoke Version)"}, {"channel": "Sing King", "duration": "", "id": "m8CEEkqQiiY", "is_karaoke": true, "thumbnail": "https://i.ytimg.com/vi/m8CEEkqQiiY/hqdefault.jpg", "title": "The Cranberries - Zombie (Karaoke Version)"}, {"channel": "GMM Karaoke", "duration": "", "id": "aCFKNl7S9O8", "is_karaoke": true, "thumbnail": "https://i.ytimg.com/vi/aCFKNl7S9O8/hqdefault.jpg", "title": "คาราโอเกะ จิ๊จ๊ะ (Ji-Ja) - Silly Fools [Grammy RS 90'sVersary] [ Original Karaoke ]"}, {"channel": "YouTube Karaoke", "duration": "", "id": "InAy-8vxqj8", "is_karaoke": true, "thumbnail": "https://i.ytimg.com/vi/InAy-8vxqj8/hqdefault.jpg", "title": "Moderndog / คาราโอเกะดนตรีสด KARAOKE - บุษบา"}, {"channel": "GMM Karaoke", "duration": "", "id": "gt5I7A3QwRM", "is_karaoke": true, "thumbnail": "https://i.ytimg.com/vi/gt5I7A3QwRM/hqdefault.jpg", "title": "คาราโอเกะ ไว้ใจ (Wai-Jai) - อำพล ลำพูน [ Original Karaoke ]"}, {"channel": "GMM Karaoke", "duration": "", "id": "aUUr5wCysXM", "is_karaoke": true, "thumbnail": "https://i.ytimg.com/vi/aUUr5wCysXM/hqdefault.jpg", "title": "คาราโอเกะ บังอรเอาแต่นอน - อัสนี วสันต์"}, {"channel": "Karaoke4You", "duration": "", "id": "BkBHeDJsR7w", "is_karaoke": true, "thumbnail": "https://i.ytimg.com/vi/BkBHeDJsR7w/hqdefault.jpg", "title": "แม่ฮ่างมหาเสน่ห์ - ลูกแพร-ไหมไทย อุไรพร [KARAOKE Version] เสียงมาสเตอร์"}, {"channel": "music_kara4u", "duration": "", "id": "Iulkynrhgrs", "is_karaoke": true, "thumbnail": "https://i.ytimg.com/vi/Iulkynrhgrs/hqdefault.jpg", "title": "สาวรำวง กะท้อน #karaoke #คาราโอเกะ"}, {"channel": "carabaoofficial", "duration": "", "id": "8x6w1BjHAqY", "is_karaoke": true, "thumbnail": "https://i.ytimg.com/vi/8x6w1BjHAqY/hqdefault.jpg", "title": "คาราบาว - ทะเลใจ [Official Karaoke]"}, {"channel": "carabaoofficial", "duration": "", "id": "rsbTq015cR8", "is_karaoke": true, "thumbnail": "https://i.ytimg.com/vi/rsbTq015cR8/hqdefault.jpg", "title": "คาราบาว - บัวลอย [Official Karaoke]"}, {"channel": "YouTube Karaoke", "duration": "", "id": "BWdaBUICrUo", "is_karaoke": true, "thumbnail": "https://i.ytimg.com/vi/BWdaBUICrUo/hqdefault.jpg", "title": "รักเธอประเทศไทย หรั่ง ร็อกเคสตร้า #คาราโอเกะ #karaoke"}, {"channel": "GMM Karaoke", "duration": "", "id": "J_9B4mfqe2s", "is_karaoke": true, "thumbnail": "https://i.ytimg.com/vi/J_9B4mfqe2s/hqdefault.jpg", "title": "คาราโอเกะ แสงสุดท้าย (Sang-Soot-Tai) - bodyslam [ Original Karaoke ]"}, {"channel": "GMM Karaoke", "duration": "", "id": "GkfG-DThqjc", "is_karaoke": true, "thumbnail": "https://i.ytimg.com/vi/GkfG-DThqjc/hqdefault.jpg", "title": "คาราโอเกะ ผีเสื้อราตรี (Pee-Surah-Rah-Tree) - แคทรียา อิงลิช [ Original Karaoke ]"}, {"channel": "YouTube Karaoke", "duration": "", "id": "qMhQ5ClwOYY", "is_karaoke": true, "thumbnail": "https://i.ytimg.com/vi/qMhQ5ClwOYY/hqdefault.jpg", "title": "พรปีใหม่ - คาราโอเกะ"}];
+    const STORAGE_QUEUE_KEY = "drbl_ios_queue_v1";
+    const STORAGE_SETS_KEY = "drbl_ios_sets_v1";
+    const STORAGE_SCORES_KEY = "drbl_ios_scores_v1";
+    const MAX_SETS = 10;
+    const MAX_SONGS = 60;
+
+    // State
+    let queue = [];
+    let savedSets = [];
+    let scoreHistory = [];
+    let currentIndex = -1;
+    let ytPlayer = null;
+    let ytReady = false;
+    let pendingVideoId = null;
+    let isPlaying = false;
+
+    // Mic & Scoring State
+    let micStream = null;
+    let micCtx = null;
+    let micAnalyser = null;
+    let micTimer = null;
+    let micClockTimer = null;
+    let isMicActive = false;
+    let micStartTime = 0;
+    let totalFrames = 0;
+    let activeFrames = 0;
+    let goodEnergyFrames = 0;
+    let pitchInTuneSum = 0;
+    let pitchFrames = 0;
+
+    // DOM
+    const emptyStageOverlay = document.getElementById("emptyStageOverlay");
+    const stageHud = document.getElementById("stageHud");
+    const stageNextText = document.getElementById("stageNextText");
+    const nowTitle = document.getElementById("nowTitle");
+    const nowMeta = document.getElementById("nowMeta");
+    const liveScoreBadge = document.getElementById("liveScoreBadge");
+    const queueList = document.getElementById("queueList");
+    const queueCountTab = document.getElementById("queueCountTab");
+    const setsCountTab = document.getElementById("setsCountTab");
+    const queueFilterInput = document.getElementById("queueFilterInput");
+    const savedSetsList = document.getElementById("savedSetsList");
+    const toastBox = document.getElementById("toastBox");
+
+    const tabQueueBtn = document.getElementById("tabQueueBtn");
+    const tabAddBtn = document.getElementById("tabAddBtn");
+    const tabSetsBtn = document.getElementById("tabSetsBtn");
+    const panelQueue = document.getElementById("panelQueue");
+    const panelAdd = document.getElementById("panelAdd");
+    const panelSets = document.getElementById("panelSets");
+
+    const playPauseBtn = document.getElementById("playPauseBtn");
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const restartBtn = document.getElementById("restartBtn");
+    const openYtAppBtn = document.getElementById("openYtAppBtn");
+    const quickStartBtn = document.getElementById("quickStartBtn");
+
+    const stageModeBtn = document.getElementById("stageModeBtn");
+    const exitStageBtn = document.getElementById("exitStageBtn");
+    const helpModalBtn = document.getElementById("helpModalBtn");
+    const helpModal = document.getElementById("helpModal");
+    const closeHelpModalBtn = document.getElementById("closeHelpModalBtn");
+
+    const ytUrlInput = document.getElementById("ytUrlInput");
+    const ytCustomTitleInput = document.getElementById("ytCustomTitleInput");
+    const addUrlBtn = document.getElementById("addUrlBtn");
+    const ytSearchInput = document.getElementById("ytSearchInput");
+    const openYtSearchBtn = document.getElementById("openYtSearchBtn");
+    const bulkUrlsInput = document.getElementById("bulkUrlsInput");
+    const addBulkBtn = document.getElementById("addBulkBtn");
+
+    const saveCurrentSetBtn = document.getElementById("saveCurrentSetBtn");
+    const clearQueueBtn = document.getElementById("clearQueueBtn");
+    const saveSetModal = document.getElementById("saveSetModal");
+    const saveSetNameInput = document.getElementById("saveSetNameInput");
+    const cancelSaveSetBtn = document.getElementById("cancelSaveSetBtn");
+    const confirmSaveSetBtn = document.getElementById("confirmSaveSetBtn");
+
+    const importJsonBtn = document.getElementById("importJsonBtn");
+    const exportAllJsonBtn = document.getElementById("exportAllJsonBtn");
+    const jsonFileInput = document.getElementById("jsonFileInput");
+
+    const autoScoreToggle = document.getElementById("autoScoreToggle");
+    const micToggleBtn = document.getElementById("micToggleBtn");
+    const finishScoreBtn = document.getElementById("finishScoreBtn");
+    const micTimerEl = document.getElementById("micTimer");
+    const micLevelText = document.getElementById("micLevelText");
+    const micBarFill = document.getElementById("micBarFill");
+    const scoreHistoryWrap = document.getElementById("scoreHistoryWrap");
+    const scoreHistoryList = document.getElementById("scoreHistoryList");
+    const clearHistoryBtn = document.getElementById("clearHistoryBtn");
+
+    const scoreModal = document.getElementById("scoreModal");
+    const modalSongTitle = document.getElementById("modalSongTitle");
+    const modalScoreNum = document.getElementById("modalScoreNum");
+    const modalGradeBadge = document.getElementById("modalGradeBadge");
+    const modalScoreMsg = document.getElementById("modalScoreMsg");
+    const modalPitch = document.getElementById("modalPitch");
+    const modalEnergy = document.getElementById("modalEnergy");
+    const modalFlow = document.getElementById("modalFlow");
+    const closeScoreModalBtn = document.getElementById("closeScoreModalBtn");
+
+    let toastTimer = null;
+    function showToast(msg, isErr = false) {
+      toastBox.textContent = msg;
+      toastBox.classList.toggle("err", isErr);
+      toastBox.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastBox.classList.remove("show"), 3200);
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function safeLoad(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (_) {
+        return fallback;
+      }
+    }
+
+    function safeSave(key, val) {
+      try {
+        localStorage.setItem(key, JSON.stringify(val));
+      } catch (_) {}
+    }
+
+    function extractYouTubeId(input) {
+      const s = String(input || "").trim();
+      if (/^[A-Za-z0-9_-]{11}$/.test(s)) return s;
+      const patterns = [
+        /[?&]v=([A-Za-z0-9_-]{11})/,
+        /youtu\.be\/([A-Za-z0-9_-]{11})/,
+        /youtube\.com\/shorts\/([A-Za-z0-9_-]{11})/,
+        /youtube\.com\/embed\/([A-Za-z0-9_-]{11})/,
+        /youtube\.com\/live\/([A-Za-z0-9_-]{11})/
+      ];
+      for (const re of patterns) {
+        const m = s.match(re);
+        if (m) return m[1];
+      }
+      return null;
+    }
+
+    function sanitizeSong(s) {
+      const id = extractYouTubeId(s?.id || s?.url || "");
+      if (!id) return null;
+      return {
+        id,
+        title: String(s.title || `YouTube (${id})`).trim(),
+        channel: String(s.channel || "YouTube").trim(),
+        duration: String(s.duration || "").trim(),
+        thumbnail: s.thumbnail || `https://i.ytimg.com/vi/${id}/hqdefault.jpg`,
+        is_karaoke: s.is_karaoke !== false
+      };
+    }
+
+    // Init data
+    function initData() {
+      const storedQueue = safeLoad(STORAGE_QUEUE_KEY, null);
+      queue = Array.isArray(storedQueue) && storedQueue.length > 0
+        ? storedQueue.map(sanitizeSong).filter(Boolean)
+        : PRESET_PARTY_60.map(sanitizeSong).filter(Boolean);
+
+      const storedSets = safeLoad(STORAGE_SETS_KEY, null);
+      if (Array.isArray(storedSets) && storedSets.length > 0) {
+        savedSets = storedSets;
+      } else {
+        savedSets = [{
+          id: "preset_party_60",
+          name: "ปาร์ตี้ 60 เพลง (16:00-19:00)",
+          created_at: "ชุดเริ่มต้นในเครื่อง",
+          songs: PRESET_PARTY_60.map(sanitizeSong).filter(Boolean)
+        }];
+      }
+
+      scoreHistory = safeLoad(STORAGE_SCORES_KEY, []);
+      renderQueue();
+      renderSavedSets();
+      renderScoreHistory();
+    }
+
+    function persistQueue() {
+      safeSave(STORAGE_QUEUE_KEY, queue);
+    }
+
+    function persistSets() {
+      safeSave(STORAGE_SETS_KEY, savedSets);
+    }
+
+    // YouTube IFrame API
+    function loadYouTubeApi() {
+      if (window.YT && window.YT.Player) {
+        createPlayer();
+        return;
+      }
+      const tag = document.createElement("script");
+      tag.src = "https://www.youtube.com/iframe_api";
+      document.head.appendChild(tag);
+    }
+
+    window.onYouTubeIframeAPIReady = function () {
+      createPlayer();
+    };
+
+    function createPlayer() {
+      if (ytPlayer) return;
+      ytPlayer = new YT.Player("ytPlayer", {
+        height: "100%",
+        width: "100%",
+        playerVars: {
+          playsinline: 1,
+          rel: 0,
+          modestbranding: 1,
+          fs: 1
+        },
+        events: {
+          onReady: () => {
+            ytReady = true;
+            if (pendingVideoId) {
+              ytPlayer.loadVideoById(pendingVideoId);
+              pendingVideoId = null;
+            }
+          },
+          onStateChange: (event) => {
+            if (event.data === YT.PlayerState.PLAYING) {
+              isPlaying = true;
+              playPauseBtn.textContent = "⏸ หยุดชั่วคราว";
+            } else if (event.data === YT.PlayerState.PAUSED) {
+              isPlaying = false;
+              playPauseBtn.textContent = "▶ เล่นต่อ";
+            } else if (event.data === YT.PlayerState.ENDED) {
+              isPlaying = false;
+              playPauseBtn.textContent = "▶ เล่น / หยุด";
+              if (isMicActive) {
+                finishAndShowScore(true);
+              } else {
+                playNextSong();
+              }
+            }
+          },
+          onError: () => {
+            showToast("วิดีโอนี้เล่นในเว็บไม่ได้ ลองกดปุ่ม ↗ YouTube หรือข้ามไปเพลงถัดไป", true);
+          }
+        }
+      });
+    }
+
+    function playSongAt(idx) {
+      if (idx < 0 || idx >= queue.length) return;
+      currentIndex = idx;
+      const song = queue[idx];
+      emptyStageOverlay.classList.add("hidden");
+      nowTitle.textContent = `${idx + 1}. ${song.title}`;
+      nowMeta.textContent = `${song.channel || "YouTube"} • ${song.is_karaoke ? "คาราโอเกะ" : "ต้นฉบับ"}`;
+      updateStageHud();
+      renderQueue();
+
+      if (ytReady && ytPlayer && typeof ytPlayer.loadVideoById === "function") {
+        ytPlayer.loadVideoById(song.id);
+      } else {
+        pendingVideoId = song.id;
+      }
+
+      if (autoScoreToggle.checked) {
+        if (isMicActive) resetMicStats();
+        else startMicScoring(true);
+      }
+    }
+
+    function playNextSong() {
+      if (queue.length === 0) return;
+      const nextIdx = currentIndex + 1;
+      if (nextIdx < queue.length) {
+        playSongAt(nextIdx);
+      } else {
+        showToast("เล่นครบทุกเพลงในคิวแล้วครับ!");
+      }
+    }
+
+    function playPrevSong() {
+      if (queue.length === 0) return;
+      const prevIdx = Math.max(0, currentIndex - 1);
+      playSongAt(prevIdx);
+    }
+
+    function updateStageHud() {
+      const nextSong = queue[currentIndex + 1];
+      stageNextText.textContent = nextSong ? nextSong.title : "จบคิวเพลง";
+    }
+
+    // Render Queue
+    function renderQueue() {
+      queueCountTab.textContent = String(queue.length);
+      const q = queueFilterInput.value.trim().toLowerCase();
+      if (queue.length === 0) {
+        queueList.innerHTML = `<div class="text-center py-8 text-xs text-emerald-200/60">คิวเพลงว่างอยู่ — ไปที่แท็บ <b>เพิ่มเพลง</b> หรือ <b>ชุดเพลง</b> เพื่อโหลดเพลงได้เลย</div>`;
+        return;
+      }
+      const items = [];
+      queue.forEach((song, idx) => {
+        if (q && !song.title.toLowerCase().includes(q) && !song.channel.toLowerCase().includes(q)) return;
+        const isCurrent = idx === currentIndex;
+        items.push(`
+          <div class="flex items-center gap-2.5 p-2 rounded-xl border ${isCurrent ? "bg-emerald-900/45 border-emerald-400" : "bg-black/30 border-emerald-950"}">
+            <img src="${escapeHtml(song.thumbnail)}" alt="" class="w-14 h-10 object-cover rounded-lg shrink-0 bg-black" loading="lazy" />
+            <div class="min-w-0 flex-1">
+              <div class="text-xs sm:text-sm font-semibold ${isCurrent ? "text-emerald-300" : "text-white"} truncate">${idx + 1}. ${escapeHtml(song.title)}</div>
+              <div class="text-[11px] text-emerald-200/65 truncate">${escapeHtml(song.channel)} ${song.is_karaoke ? "• คาราโอเกะ" : "• ต้นฉบับ"}</div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" data-action="up" data-idx="${idx}" ${idx === 0 ? "disabled" : ""} class="w-8 h-8 rounded-lg bg-white/5 border border-emerald-900 text-xs text-emerald-200 disabled:opacity-30">↑</button>
+              <button type="button" data-action="down" data-idx="${idx}" ${idx === queue.length - 1 ? "disabled" : ""} class="w-8 h-8 rounded-lg bg-white/5 border border-emerald-900 text-xs text-emerald-200 disabled:opacity-30">↓</button>
+              <button type="button" data-action="play" data-idx="${idx}" class="px-2.5 h-8 rounded-lg bg-emerald-600 text-white text-xs font-bold">${isCurrent ? "กำลังเล่น" : "เล่น"}</button>
+              <button type="button" data-action="del" data-idx="${idx}" class="w-8 h-8 rounded-lg bg-rose-950/60 border border-rose-800/60 text-xs text-rose-200">✕</button>
+            </div>
+          </div>
+        `);
+      });
+      queueList.innerHTML = items.length ? items.join("") : `<div class="text-center py-6 text-xs text-emerald-200/60">ไม่พบเพลงที่ตรงกับ "${escapeHtml(q)}"</div>`;
+    }
+
+    queueList.addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-action]");
+      if (!btn) return;
+      const action = btn.dataset.action;
+      const idx = Number(btn.dataset.idx);
+      if (Number.isNaN(idx)) return;
+      if (action === "play") {
+        playSongAt(idx);
+      } else if (action === "up" && idx > 0) {
+        [queue[idx - 1], queue[idx]] = [queue[idx], queue[idx - 1]];
+        if (currentIndex === idx) currentIndex = idx - 1;
+        else if (currentIndex === idx - 1) currentIndex = idx;
+        persistQueue();
+        renderQueue();
+        updateStageHud();
+      } else if (action === "down" && idx < queue.length - 1) {
+        [queue[idx + 1], queue[idx]] = [queue[idx], queue[idx + 1]];
+        if (currentIndex === idx) currentIndex = idx + 1;
+        else if (currentIndex === idx + 1) currentIndex = idx;
+        persistQueue();
+        renderQueue();
+        updateStageHud();
+      } else if (action === "del") {
+        queue.splice(idx, 1);
+        if (currentIndex === idx) currentIndex = -1;
+        else if (currentIndex > idx) currentIndex--;
+        persistQueue();
+        renderQueue();
+        updateStageHud();
+      }
+    });
+
+    // Render Saved Sets
+    function renderSavedSets() {
+      setsCountTab.textContent = String(savedSets.length);
+      if (savedSets.length === 0) {
+        savedSetsList.innerHTML = `<div class="text-center py-6 text-xs text-emerald-200/60">ยังไม่มีชุดเพลงที่บันทึกไว้</div>`;
+        return;
+      }
+      savedSetsList.innerHTML = savedSets.map((set, idx) => {
+        const preview = (set.songs || []).slice(0, 3).map(s => s.title).join(" • ");
+        return `
+          <div class="p-3 rounded-xl bg-black/35 border border-emerald-900/80 flex flex-col gap-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="font-bold text-sm text-white truncate">📁 ${escapeHtml(set.name)}</div>
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 shrink-0">${(set.songs || []).length} เพลง</span>
+            </div>
+            <div class="text-[11px] text-emerald-200/60 truncate">${escapeHtml(set.created_at || "")} — ${escapeHtml(preview)}</div>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" data-set-action="play" data-set-idx="${idx}" class="px-3 h-8 rounded-lg bg-emerald-600 text-white text-xs font-bold">▶ เล่นชุดนี้</button>
+              <button type="button" data-set-action="append" data-set-idx="${idx}" class="px-2.5 h-8 rounded-lg bg-white/5 border border-emerald-800 text-emerald-200 text-xs">+ ต่อท้ายคิว</button>
+              <button type="button" data-set-action="export" data-set-idx="${idx}" class="px-2.5 h-8 rounded-lg bg-white/5 border border-emerald-800 text-emerald-200 text-xs">⬇ .json</button>
+              <button type="button" data-set-action="delete" data-set-idx="${idx}" class="px-2.5 h-8 rounded-lg bg-rose-950/60 border border-rose-800/60 text-rose-200 text-xs ml-auto">ลบ</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    savedSetsList.addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-set-action]");
+      if (!btn) return;
+      const action = btn.dataset.setAction;
+      const idx = Number(btn.dataset.setIdx);
+      const target = savedSets[idx];
+      if (!target) return;
+
+      if (action === "play") {
+        queue = (target.songs || []).map(sanitizeSong).filter(Boolean);
+        currentIndex = -1;
+        persistQueue();
+        renderQueue();
+        switchTab("queue");
+        if (queue.length > 0) playSongAt(0);
+        showToast(`โหลดชุด "${target.name}" (${queue.length} เพลง) แล้ว`);
+      } else if (action === "append") {
+        const added = (target.songs || []).map(sanitizeSong).filter(Boolean);
+        queue = queue.concat(added);
+        persistQueue();
+        renderQueue();
+        showToast(`เพิ่ม ${added.length} เพลงต่อท้ายคิวแล้ว`);
+      } else if (action === "export") {
+        downloadJson(target, `${target.name || "playlist"}.json`);
+      } else if (action === "delete") {
+        savedSets.splice(idx, 1);
+        persistSets();
+        renderSavedSets();
+        showToast(`ลบชุด "${target.name}" แล้ว`);
+      }
+    });
+
+    function downloadJson(obj, filename) {
+      const payload = {
+        name: obj.name || "DR.BL Playlist",
+        created_at: obj.created_at || new Date().toISOString().slice(0, 16).replace("T", " "),
+        songs: (obj.songs || []).slice(0, MAX_SONGS)
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast(`ส่งออกไฟล์ ${filename} เรียบร้อย`);
+    }
+
+    // Add Song by URL / oEmbed
+    async function fetchYouTubeMeta(videoId) {
+      try {
+        const res = await fetch(`https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}&format=json`);
+        if (!res.ok) throw new Error("oEmbed failed");
+        const data = await res.json();
+        return {
+          title: data.title || `YouTube (${videoId})`,
+          channel: data.author_name || "YouTube"
+        };
+      } catch (_) {
+        return { title: `YouTube (${videoId})`, channel: "YouTube" };
+      }
+    }
+
+    addUrlBtn.addEventListener("click", async () => {
+      const id = extractYouTubeId(ytUrlInput.value);
+      if (!id) {
+        showToast("ไม่พบรหัสวิดีโอ YouTube ที่ถูกต้อง กรุณาวางลิงก์เต็มหรือรหัส 11 หลัก", true);
+        return;
+      }
+      addUrlBtn.disabled = true;
+      const customTitle = ytCustomTitleInput.value.trim();
+      const meta = customTitle ? { title: customTitle, channel: "YouTube" } : await fetchYouTubeMeta(id);
+      const song = sanitizeSong({
+        id,
+        title: meta.title,
+        channel: meta.channel,
+        is_karaoke: /karaoke|คาราโอเกะ/i.test(meta.title)
+      });
+      queue.push(song);
+      persistQueue();
+      renderQueue();
+      updateStageHud();
+      ytUrlInput.value = "";
+      ytCustomTitleInput.value = "";
+      addUrlBtn.disabled = false;
+      showToast(`เพิ่ม "${song.title}" ลงคิวแล้ว`);
+      if (currentIndex === -1) playSongAt(queue.length - 1);
+    });
+
+    openYtSearchBtn.addEventListener("click", () => {
+      const q = ytSearchInput.value.trim();
+      const query = q ? `${q} คาราโอเกะ karaoke` : "คาราโอเกะ karaoke";
+      window.open(`https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`, "_blank", "noopener");
+    });
+
+    addBulkBtn.addEventListener("click", async () => {
+      const lines = bulkUrlsInput.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean).slice(0, MAX_SONGS);
+      const ids = lines.map(extractYouTubeId).filter(Boolean);
+      if (!ids.length) {
+        showToast("ไม่พบลิงก์ YouTube ในข้อความที่วาง", true);
+        return;
+      }
+      addBulkBtn.disabled = true;
+      let addedCount = 0;
+      for (const id of ids) {
+        const meta = await fetchYouTubeMeta(id);
+        queue.push(sanitizeSong({ id, title: meta.title, channel: meta.channel, is_karaoke: /karaoke|คาราโอเกะ/i.test(meta.title) }));
+        addedCount++;
+      }
+      persistQueue();
+      renderQueue();
+      updateStageHud();
+      bulkUrlsInput.value = "";
+      addBulkBtn.disabled = false;
+      switchTab("queue");
+      showToast(`เพิ่ม ${addedCount} เพลงลงคิวเรียบร้อย`);
+    });
+
+    // Save Set Modal
+    saveCurrentSetBtn.addEventListener("click", () => {
+      if (!queue.length) {
+        showToast("คิวเพลงยังว่างอยู่", true);
+        return;
+      }
+      if (savedSets.length >= MAX_SETS) {
+        showToast(`บันทึกครบ ${MAX_SETS} ชุดแล้ว กรุณาลบชุดเก่าออกก่อน`, true);
+        return;
+      }
+      saveSetNameInput.value = `ชุดเพลงที่ ${savedSets.length + 1}`;
+      saveSetModal.classList.remove("hidden");
+      saveSetNameInput.focus();
+    });
+    cancelSaveSetBtn.addEventListener("click", () => saveSetModal.classList.add("hidden"));
+    confirmSaveSetBtn.addEventListener("click", () => {
+      const name = saveSetNameInput.value.trim() || `ชุดเพลงที่ ${savedSets.length + 1}`;
+      savedSets.unshift({
+        id: "set_" + Date.now(),
+        name,
+        created_at: new Date().toLocaleString("th-TH", { dateStyle: "short", timeStyle: "short" }),
+        songs: queue.slice(0, MAX_SONGS)
+      });
+      persistSets();
+      renderSavedSets();
+      saveSetModal.classList.add("hidden");
+      showToast(`บันทึกชุด "${name}" (${Math.min(queue.length, MAX_SONGS)} เพลง) แล้ว`);
+    });
+
+    clearQueueBtn.addEventListener("click", () => {
+      queue = [];
+      currentIndex = -1;
+      persistQueue();
+      renderQueue();
+      showToast("ล้างคิวเพลงเรียบร้อย");
+    });
+
+    // JSON Import / Export (100% compatible with PC DR.BL Home Karaoke)
+    importJsonBtn.addEventListener("click", () => jsonFileInput.click());
+    jsonFileInput.addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      jsonFileInput.value = "";
+      if (!file) return;
+      try {
+        const parsed = JSON.parse(await file.text());
+        const batches = Array.isArray(parsed.queues) ? parsed.queues : [parsed];
+        let imported = 0;
+        for (const b of batches) {
+          if (savedSets.length >= MAX_SETS) break;
+          const songs = (b.songs || []).map(sanitizeSong).filter(Boolean).slice(0, MAX_SONGS);
+          if (!songs.length) continue;
+          savedSets.unshift({
+            id: "imp_" + Date.now() + "_" + imported,
+            name: String(b.name || file.name.replace(/\.json$/i, "")),
+            created_at: String(b.created_at || new Date().toLocaleString("th-TH")),
+            songs
+          });
+          imported++;
+        }
+        if (!imported) {
+          showToast("ไม่พบรายการเพลงในไฟล์ .json หรือชุดเพลงเต็ม 10 ชุดแล้ว", true);
+          return;
+        }
+        persistSets();
+        renderSavedSets();
+        // Auto-load the newly imported set into active queue
+        queue = savedSets[0].songs.slice();
+        currentIndex = -1;
+        persistQueue();
+        renderQueue();
+        showToast(`นำเข้า ${imported} ชุดเพลงสำเร็จ! พร้อมเล่นทันที`);
+      } catch (err) {
+        showToast("อ่านไฟล์ .json ไม่สำเร็จ: " + err.message, true);
+      }
+    });
+
+    exportAllJsonBtn.addEventListener("click", () => {
+      if (!queue.length) {
+        showToast("คิวเพลงว่าง ไม่มีเพลงให้ส่งออก", true);
+        return;
+      }
+      downloadJson({ name: "DRBL_iPad_Queue", songs: queue }, "DRBL_iPad_Queue.json");
+    });
+
+    // Tabs
+    function switchTab(name) {
+      const isQ = name === "queue";
+      const isA = name === "add";
+      const isS = name === "sets";
+      tabQueueBtn.classList.toggle("active", isQ);
+      tabAddBtn.classList.toggle("active", isA);
+      tabSetsBtn.classList.toggle("active", isS);
+      panelQueue.classList.toggle("hidden", !isQ);
+      panelAdd.classList.toggle("hidden", !isA);
+      panelSets.classList.toggle("hidden", !isS);
+    }
+    tabQueueBtn.addEventListener("click", () => switchTab("queue"));
+    tabAddBtn.addEventListener("click", () => switchTab("add"));
+    tabSetsBtn.addEventListener("click", () => switchTab("sets"));
+    queueFilterInput.addEventListener("input", renderQueue);
+
+    // Playback Controls
+    quickStartBtn.addEventListener("click", () => {
+      if (queue.length > 0) playSongAt(0);
+    });
+    playPauseBtn.addEventListener("click", () => {
+      if (currentIndex === -1 && queue.length > 0) {
+        playSongAt(0);
+        return;
+      }
+      if (!ytPlayer || !ytReady) return;
+      if (isPlaying) ytPlayer.pauseVideo();
+      else ytPlayer.playVideo();
+    });
+    nextBtn.addEventListener("click", playNextSong);
+    prevBtn.addEventListener("click", playPrevSong);
+    restartBtn.addEventListener("click", () => {
+      if (ytPlayer && ytReady) {
+        ytPlayer.seekTo(0, true);
+        ytPlayer.playVideo();
+      }
+    });
+    openYtAppBtn.addEventListener("click", () => {
+      const song = queue[currentIndex];
+      if (!song) {
+        showToast("ยังไม่ได้เลือกเพลง", true);
+        return;
+      }
+      window.open(`https://www.youtube.com/watch?v=${encodeURIComponent(song.id)}`, "_blank", "noopener");
+    });
+
+    document.querySelectorAll(".rate-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const rate = Number(btn.dataset.rate);
+        if (ytPlayer && ytReady && typeof ytPlayer.setPlaybackRate === "function") {
+          ytPlayer.setPlaybackRate(rate);
+        }
+        document.querySelectorAll(".rate-btn").forEach((b) => {
+          b.className = "rate-btn px-2 py-1 rounded-md bg-white/5 border border-emerald-900";
+        });
+        btn.className = "rate-btn px-2 py-1 rounded-md bg-emerald-600 text-white border border-emerald-500";
+      });
+    });
+
+    // Stage Mode & Help Modal
+    function setStageMode(on) {
+      document.body.classList.toggle("stage-mode", on);
+      stageHud.classList.toggle("hidden", !on);
+      if (on) updateStageHud();
+    }
+    stageModeBtn.addEventListener("click", () => setStageMode(true));
+    exitStageBtn.addEventListener("click", () => setStageMode(false));
+    helpModalBtn.addEventListener("click", () => helpModal.classList.remove("hidden"));
+    closeHelpModalBtn.addEventListener("click", () => helpModal.classList.add("hidden"));
+
+    // =========================================================================
+    // Native Safari Mic Analysis & DR.BL Scoring Formula
+    // =========================================================================
+    function detectPitchHz(buf, sampleRate) {
+      let rms = 0;
+      for (let i = 0; i < buf.length; i++) rms += buf[i] * buf[i];
+      rms = Math.sqrt(rms / buf.length);
+      if (rms < 0.02) return -1;
+
+      const minLag = Math.floor(sampleRate / 650);
+      const maxLag = Math.floor(sampleRate / 75);
+      let bestOffset = -1;
+      let bestCorr = 0;
+      const half = Math.floor(buf.length / 2);
+
+      for (let lag = minLag; lag <= maxLag && lag < half; lag++) {
+        let corr = 0, norm1 = 0, norm2 = 0;
+        for (let i = 0; i < half; i += 2) {
+          const a = buf[i], b = buf[i + lag];
+          corr += a * b;
+          norm1 += a * a;
+          norm2 += b * b;
+        }
+        const denom = Math.sqrt(norm1 * norm2);
+        const r = denom > 0 ? corr / denom : 0;
+        if (r > bestCorr) {
+          bestCorr = r;
+          bestOffset = lag;
+        }
+      }
+      return (bestCorr > 0.48 && bestOffset > 0) ? (sampleRate / bestOffset) : -1;
+    }
+
+    function computeScore() {
+      if (totalFrames === 0 || activeFrames < 8) {
+        return { total: 60, pitch: 60, energy: 60, flow: 0, grade: "C", msg: "ลองร้องให้ดังขึ้นอีกนิดเพื่อให้ไมค์จับเสียงได้ชัดครับ!" };
+      }
+      const flowRatio = Math.min(1, activeFrames / Math.max(1, totalFrames * 0.52));
+      const energyRatio = goodEnergyFrames / Math.max(1, activeFrames);
+      const pitchRatio = pitchFrames > 0 ? (pitchInTuneSum / pitchFrames) : 0.72;
+
+      const pitchScore = Math.round(62 + pitchRatio * 37);
+      const energyScore = Math.round(60 + energyRatio * 39);
+      const flowScore = Math.round(58 + flowRatio * 41);
+      let total = Math.round(pitchScore * 0.45 + energyScore * 0.30 + flowScore * 0.25);
+      total = Math.max(55, Math.min(99, total));
+
+      let grade = "C";
+      let msg = "ร้องดีครับ! ฝึกอีกนิดคะแนนพุ่งแน่นอน";
+      if (total >= 92) { grade = "S"; msg = "สุดยอดระดับแชมป์! เสียงใสและแม่นคีย์มากครับ"; }
+      else if (total >= 85) { grade = "A"; msg = "เพราะมากครับ! ร้องเข้าจังหวะและคุมเสียงได้ดีเยี่ยม"; }
+      else if (total >= 75) { grade = "B"; msg = "เยี่ยมเลยครับ! ฟังเพลิน พลังเสียงสม่ำเสมอดีมาก"; }
+      return { total, pitch: pitchScore, energy: energyScore, flow: flowScore, grade, msg };
+    }
+
+    function resetMicStats() {
+      totalFrames = 0;
+      activeFrames = 0;
+      goodEnergyFrames = 0;
+      pitchInTuneSum = 0;
+      pitchFrames = 0;
+      micStartTime = Date.now();
+      liveScoreBadge.textContent = "คะแนนสด: --";
+    }
+
+    async function startMicScoring(silent = false) {
+      if (isMicActive) return;
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showToast("เบราว์เซอร์นี้ไม่รองรับไมโครโฟน (ต้องเปิดผ่าน https:// บน Safari)", true);
+        return;
+      }
+      try {
+        micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        micCtx = new AudioCtx();
+        const src = micCtx.createMediaStreamSource(micStream);
+        micAnalyser = micCtx.createAnalyser();
+        micAnalyser.fftSize = 2048;
+        src.connect(micAnalyser);
+
+        isMicActive = true;
+        resetMicStats();
+        micToggleBtn.textContent = "⏹ ปิดไมค์วัดคะแนน";
+        finishScoreBtn.disabled = false;
+        liveScoreBadge.classList.remove("hidden");
+
+        const buf = new Float32Array(micAnalyser.fftSize);
+        clearInterval(micTimer);
+        micTimer = setInterval(() => {
+          if (!micAnalyser) return;
+          micAnalyser.getFloatTimeDomainData(buf);
+          let rms = 0;
+          for (let i = 0; i < buf.length; i++) rms += buf[i] * buf[i];
+          rms = Math.sqrt(rms / buf.length);
+          const pct = Math.min(100, Math.round(rms * 380));
+          micBarFill.style.width = `${pct}%`;
+          micLevelText.textContent = `${pct}%`;
+
+          totalFrames++;
+          if (rms >= 0.02) {
+            activeFrames++;
+            if (rms >= 0.035 && rms <= 0.55) goodEnergyFrames++;
+            const hz = detectPitchHz(buf, micCtx.sampleRate);
+            if (hz > 75 && hz < 650) {
+              const midi = 69 + 12 * Math.log2(hz / 440);
+              const dist = Math.abs(midi - Math.round(midi));
+              pitchInTuneSum += Math.max(0, 1 - dist * 1.9);
+              pitchFrames++;
+            }
+          }
+          if (totalFrames % 10 === 0 && activeFrames >= 4) {
+            const live = computeScore();
+            liveScoreBadge.textContent = `คะแนนสด: ${live.total} (${live.grade})`;
+          }
+        }, 100);
+
+        clearInterval(micClockTimer);
+        micClockTimer = setInterval(() => {
+          const sec = Math.floor((Date.now() - micStartTime) / 1000);
+          const m = String(Math.floor(sec / 60)).padStart(2, "0");
+          const s = String(sec % 60).padStart(2, "0");
+          micTimerEl.textContent = `${m}:${s}`;
+        }, 500);
+
+        if (!silent) showToast("เปิดไมค์วัดคะแนนแล้ว ร้องได้เลยครับ!");
+      } catch (err) {
+        showToast("ไม่สามารถเปิดไมโครโฟนได้ (กรุณากดอนุญาตใน Safari)", true);
+      }
+    }
+
+    function stopMicScoring() {
+      isMicActive = false;
+      clearInterval(micTimer);
+      clearInterval(micClockTimer);
+      if (micStream) {
+        micStream.getTracks().forEach(t => t.stop());
+        micStream = null;
+      }
+      if (micCtx) {
+        micCtx.close().catch(() => {});
+        micCtx = null;
+      }
+      micAnalyser = null;
+      micBarFill.style.width = "0%";
+      micLevelText.textContent = "0%";
+      micTimerEl.textContent = "00:00";
+      micToggleBtn.textContent = "🎤 เริ่มวัดคะแนน (เปิดไมค์)";
+      finishScoreBtn.disabled = true;
+      liveScoreBadge.classList.add("hidden");
+    }
+
+    function finishAndShowScore(autoAdvance = false) {
+      const res = computeScore();
+      const songTitle = queue[currentIndex]?.title || "เพลงที่ร้อง";
+      modalSongTitle.textContent = songTitle;
+      modalScoreNum.textContent = String(res.total);
+      modalGradeBadge.textContent = res.grade;
+      modalScoreMsg.textContent = res.msg;
+      modalPitch.textContent = String(res.pitch);
+      modalEnergy.textContent = String(res.energy);
+      modalFlow.textContent = String(res.flow);
+      scoreModal.classList.remove("hidden");
+
+      scoreHistory.unshift({
+        title: songTitle,
+        score: res.total,
+        grade: res.grade,
+        time: new Date().toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" })
+      });
+      scoreHistory = scoreHistory.slice(0, 20);
+      safeSave(STORAGE_SCORES_KEY, scoreHistory);
+      renderScoreHistory();
+
+      if (typeof window.confetti === "function" && res.total >= 80) {
+        window.confetti({ particleCount: 75, spread: 70, origin: { y: 0.6 } });
+      }
+      resetMicStats();
+      closeScoreModalBtn.dataset.autoNext = autoAdvance ? "1" : "0";
+    }
+
+    function renderScoreHistory() {
+      if (!scoreHistory.length) {
+        scoreHistoryWrap.classList.add("hidden");
+        return;
+      }
+      scoreHistoryWrap.classList.remove("hidden");
+      scoreHistoryList.innerHTML = scoreHistory.map(h => `
+        <div class="flex items-center justify-between gap-2 text-xs px-2.5 py-1.5 rounded-lg bg-black/30 border border-emerald-950">
+          <span class="truncate text-emerald-50">${escapeHtml(h.title)}</span>
+          <span class="shrink-0 font-bold text-emerald-300">${h.score} (${escapeHtml(h.grade)}) • ${escapeHtml(h.time)}</span>
+        </div>
+      `).join("");
+    }
+
+    micToggleBtn.addEventListener("click", () => {
+      if (isMicActive) stopMicScoring();
+      else startMicScoring(false);
+    });
+    finishScoreBtn.addEventListener("click", () => finishAndShowScore(false));
+    closeScoreModalBtn.addEventListener("click", () => {
+      scoreModal.classList.add("hidden");
+      if (closeScoreModalBtn.dataset.autoNext === "1") {
+        playNextSong();
+      }
+    });
+    clearHistoryBtn.addEventListener("click", () => {
+      scoreHistory = [];
+      safeSave(STORAGE_SCORES_KEY, scoreHistory);
+      renderScoreHistory();
+    });
+
+    initData();
+    loadYouTubeApi();
+  </script>
+</body>
+</html>
