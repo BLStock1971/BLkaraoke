@@ -301,6 +301,56 @@
               <input type="range" id="musicVolRange" min="0" max="150" value="100" class="w-full accent-emerald-500 cursor-pointer" />
             </div>
           </div>
+
+          <!-- 5-Band Equalizer -->
+          <div id="equalizerBox" class="p-3 rounded-xl bg-black/35 border border-emerald-950 flex flex-col gap-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="text-xs sm:text-sm font-bold text-emerald-300">🎛️ Equalizer (5-Band EQ)</span>
+                <span id="eqPresetLabel" class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-900/60 text-emerald-200 border border-emerald-700/60">ปกติ (Flat)</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-1">
+                <button type="button" data-eqpreset="flat" class="eq-preset-btn px-2 py-1 rounded-md text-[11px] font-bold bg-emerald-600 text-white border border-emerald-500">ปกติ</button>
+                <button type="button" data-eqpreset="karaoke" class="eq-preset-btn px-2 py-1 rounded-md text-[11px] font-bold bg-white/5 text-emerald-200 border border-emerald-900">🎤 คาราโอเกะ</button>
+                <button type="button" data-eqpreset="bass" class="eq-preset-btn px-2 py-1 rounded-md text-[11px] font-bold bg-white/5 text-emerald-200 border border-emerald-900">🔥 เบสหนัก</button>
+                <button type="button" data-eqpreset="rock" class="eq-preset-btn px-2 py-1 rounded-md text-[11px] font-bold bg-white/5 text-emerald-200 border border-emerald-900">🎸 ปาร์ตี้</button>
+                <button type="button" data-eqpreset="bright" class="eq-preset-btn px-2 py-1 rounded-md text-[11px] font-bold bg-white/5 text-emerald-200 border border-emerald-900">✨ เสียงใส</button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-5 gap-2">
+              <div class="flex flex-col items-center gap-1 bg-black/30 rounded-lg p-1.5 border border-emerald-950/80">
+                <span id="eqVal0" class="text-[10px] font-mono text-emerald-300 font-bold">0 dB</span>
+                <input type="range" id="eqBand0" data-band="0" min="-12" max="12" step="1" value="0" class="eq-band-slider w-full accent-emerald-500 cursor-pointer" />
+                <span class="text-[10px] text-emerald-100/80 font-semibold">60Hz</span>
+                <span class="text-[9px] text-emerald-200/55">เบสลึก</span>
+              </div>
+              <div class="flex flex-col items-center gap-1 bg-black/30 rounded-lg p-1.5 border border-emerald-950/80">
+                <span id="eqVal1" class="text-[10px] font-mono text-emerald-300 font-bold">0 dB</span>
+                <input type="range" id="eqBand1" data-band="1" min="-12" max="12" step="1" value="0" class="eq-band-slider w-full accent-emerald-500 cursor-pointer" />
+                <span class="text-[10px] text-emerald-100/80 font-semibold">230Hz</span>
+                <span class="text-[9px] text-emerald-200/55">เบสอุ่น</span>
+              </div>
+              <div class="flex flex-col items-center gap-1 bg-black/30 rounded-lg p-1.5 border border-emerald-950/80">
+                <span id="eqVal2" class="text-[10px] font-mono text-emerald-300 font-bold">0 dB</span>
+                <input type="range" id="eqBand2" data-band="2" min="-12" max="12" step="1" value="0" class="eq-band-slider w-full accent-emerald-500 cursor-pointer" />
+                <span class="text-[10px] text-emerald-100/80 font-semibold">910Hz</span>
+                <span class="text-[9px] text-emerald-200/55">เสียงกลาง</span>
+              </div>
+              <div class="flex flex-col items-center gap-1 bg-black/30 rounded-lg p-1.5 border border-emerald-950/80">
+                <span id="eqVal3" class="text-[10px] font-mono text-emerald-300 font-bold">0 dB</span>
+                <input type="range" id="eqBand3" data-band="3" min="-12" max="12" step="1" value="0" class="eq-band-slider w-full accent-emerald-500 cursor-pointer" />
+                <span class="text-[10px] text-emerald-100/80 font-semibold">3.6kHz</span>
+                <span class="text-[9px] text-emerald-200/55">เสียงคม</span>
+              </div>
+              <div class="flex flex-col items-center gap-1 bg-black/30 rounded-lg p-1.5 border border-emerald-950/80">
+                <span id="eqVal4" class="text-[10px] font-mono text-emerald-300 font-bold">0 dB</span>
+                <input type="range" id="eqBand4" data-band="4" min="-12" max="12" step="1" value="0" class="eq-band-slider w-full accent-emerald-500 cursor-pointer" />
+                <span class="text-[10px] text-emerald-100/80 font-semibold">14kHz</span>
+                <span class="text-[9px] text-emerald-200/55">เสียงแหลม</span>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -558,6 +608,16 @@
     let localMasterGain = null;
     let localVocalGain = null;
     let localMusicGain = null;
+    let eqFilters = [];
+    const EQ_FREQS = [60, 230, 910, 3600, 14000];
+    const EQ_PRESETS = {
+      flat: { label: "ปกติ (Flat)", gains: [0, 0, 0, 0, 0] },
+      karaoke: { label: "🎤 คาราโอเกะ", gains: [3, 1, 4, 3, 2] },
+      bass: { label: "🔥 เบสหนัก", gains: [7, 4, 0, 1, 2] },
+      rock: { label: "🎸 ปาร์ตี้", gains: [5, 2, -1, 4, 5] },
+      bright: { label: "✨ เสียงใส", gains: [-1, 0, 2, 5, 6] }
+    };
+    let eqGains = [0, 0, 0, 0, 0];
 
     // Mic & Scoring State
     let micStream = null;
@@ -590,6 +650,7 @@
     const mixerPickLocalBtn = document.getElementById("mixerPickLocalBtn");
     const pickLocalFilesBtn = document.getElementById("pickLocalFilesBtn");
     const localMediaInput = document.getElementById("localMediaInput");
+    const eqPresetLabel = document.getElementById("eqPresetLabel");
     const stageHud = document.getElementById("stageHud");
     const stageNextText = document.getElementById("stageNextText");
     const nowTitle = document.getElementById("nowTitle");
@@ -932,7 +993,22 @@
 
         localSourceNode.connect(splitter);
         merger.connect(localMasterGain);
-        localMasterGain.connect(localAudioCtx.destination);
+
+        // 5-Band Equalizer BiquadFilter chain
+        eqFilters = EQ_FREQS.map((freq, idx) => {
+          const f = localAudioCtx.createBiquadFilter();
+          f.type = idx === 0 ? "lowshelf" : (idx === EQ_FREQS.length - 1 ? "highshelf" : "peaking");
+          f.frequency.value = freq;
+          f.Q.value = 1.0;
+          f.gain.value = eqGains[idx] || 0;
+          return f;
+        });
+        let prevNode = localMasterGain;
+        for (const f of eqFilters) {
+          prevNode.connect(f);
+          prevNode = f;
+        }
+        prevNode.connect(localAudioCtx.destination);
         applyAudioMixer();
         return true;
       } catch (_) {
@@ -975,6 +1051,18 @@
               ytPlayer.setVolume(masterVolume);
             }
           } catch (_) {}
+        }
+      }
+
+      // Sync 5-Band Equalizer nodes & labels
+      for (let i = 0; i < EQ_FREQS.length; i++) {
+        const g = Number(eqGains[i] || 0);
+        const valEl = document.getElementById(`eqVal${i}`);
+        const sliderEl = document.getElementById(`eqBand${i}`);
+        if (valEl) valEl.textContent = `${g > 0 ? "+" : ""}${g} dB`;
+        if (sliderEl && Number(sliderEl.value) !== g) sliderEl.value = String(g);
+        if (eqFilters[i]) {
+          eqFilters[i].gain.value = g;
         }
       }
     }
@@ -1884,8 +1972,44 @@
       masterVolRange.value = "100";
       vocalVolRange.value = "100";
       musicVolRange.value = "100";
+      applyEqPreset("flat", false);
       applyAudioMixer();
-      showToast("รีเซ็ตระดับเสียงกลับค่าเริ่มต้นแล้ว");
+      showToast("รีเซ็ตระดับเสียงและ Equalizer กลับค่าเริ่มต้นแล้ว");
+    });
+
+    function applyEqPreset(presetKey, notify = true) {
+      const p = EQ_PRESETS[presetKey] || EQ_PRESETS.flat;
+      eqGains = p.gains.slice();
+      if (eqPresetLabel) eqPresetLabel.textContent = p.label;
+      document.querySelectorAll(".eq-preset-btn").forEach((b) => {
+        const active = b.dataset.eqpreset === presetKey;
+        b.className = active
+          ? "eq-preset-btn px-2 py-1 rounded-md text-[11px] font-bold bg-emerald-600 text-white border border-emerald-500"
+          : "eq-preset-btn px-2 py-1 rounded-md text-[11px] font-bold bg-white/5 text-emerald-200 border border-emerald-900";
+      });
+      applyAudioMixer();
+      if (notify) {
+        if (activeMediaType === "local") showToast(`ตั้งค่า Equalizer: ${p.label}`);
+        else showToast(`บันทึกโหมด EQ: ${p.label} (มีผลทันทีเมื่อเล่น 📂 ไฟล์ในเครื่อง)`);
+      }
+    }
+
+    document.querySelectorAll(".eq-preset-btn").forEach((btn) => {
+      btn.addEventListener("click", () => applyEqPreset(btn.dataset.eqpreset || "flat", true));
+    });
+
+    document.querySelectorAll(".eq-band-slider").forEach((slider) => {
+      slider.addEventListener("input", () => {
+        const idx = Number(slider.dataset.band);
+        if (idx >= 0 && idx < EQ_FREQS.length) {
+          eqGains[idx] = Number(slider.value);
+          if (eqPresetLabel) eqPresetLabel.textContent = "ปรับเอง (Custom)";
+          document.querySelectorAll(".eq-preset-btn").forEach((b) => {
+            b.className = "eq-preset-btn px-2 py-1 rounded-md text-[11px] font-bold bg-white/5 text-emerald-200 border border-emerald-900";
+          });
+          applyAudioMixer();
+        }
+      });
     });
 
     // Local File Picker
