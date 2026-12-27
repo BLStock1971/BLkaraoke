@@ -208,6 +208,7 @@
         <!-- Video Stage -->
         <div class="video-box" id="videoBox">
           <div id="ytPlayer"></div>
+          <video id="localMediaPlayer" playsinline webkit-playsinline controls class="hidden absolute inset-0 w-full h-full bg-black z-10"></video>
           <div id="emptyStageOverlay" class="absolute inset-0 flex flex-col items-center justify-center text-center p-4 bg-gradient-to-b from-[#0b1811] to-[#060c09] z-10">
             <div class="w-16 h-16 rounded-full bg-emerald-600/20 border border-emerald-500/50 flex items-center justify-center text-3xl mb-3">🎤</div>
             <div class="text-base sm:text-lg font-bold text-white mb-1">พร้อมร้องคาราโอเกะบน iPad &amp; iPhone</div>
@@ -256,6 +257,50 @@
             <button type="button" data-rate="1.25" class="rate-btn px-2 py-1 rounded-md bg-white/5 border border-emerald-900">1.25x</button>
           </div>
           <div class="text-[11px] text-emerald-300/75">💡 ต่อทีวี: ใช้ AirPlay หรือสาย USB-C/Lightning → HDMI</div>
+        </div>
+
+        <!-- Audio Mixer: Master Volume + Vocal / Music / Vocal Cut -->
+        <div id="audioMixerPanel" class="pt-3 border-t border-emerald-900/70 flex flex-col gap-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="text-sm font-bold text-emerald-300">🎚️ ปรับเสียงร้อง / ดนตรี / ตัดเสียงร้อง</span>
+              <span id="mixerModeBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-500/40">โหมด YouTube: ปรับได้เฉพาะเสียงรวม</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" id="vocalCutBtn" class="btn-tap btn-outline px-3 text-xs" style="min-height:34px;">🔇 ตัดเสียงร้อง</button>
+              <button type="button" id="mixerResetBtn" class="btn-tap btn-outline px-2.5 text-xs" style="min-height:34px;">↺ รีเซ็ต</button>
+              <button type="button" id="mixerPickLocalBtn" class="btn-tap btn-primary px-3 text-xs" style="min-height:34px;">📂 ไฟล์ในเครื่อง</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <!-- Master Volume -->
+            <div class="p-2.5 rounded-xl bg-black/35 border border-emerald-950 flex flex-col gap-1.5">
+              <div class="flex items-center justify-between text-xs">
+                <button type="button" id="muteToggleBtn" class="font-bold text-white hover:text-emerald-300 text-left">🔊 เสียงรวม</button>
+                <span id="masterVolText" class="font-mono text-emerald-300 font-bold">100%</span>
+              </div>
+              <input type="range" id="masterVolRange" min="0" max="100" value="100" class="w-full accent-emerald-500 cursor-pointer" />
+            </div>
+
+            <!-- Vocal Volume -->
+            <div class="p-2.5 rounded-xl bg-black/35 border border-emerald-950 flex flex-col gap-1.5">
+              <div class="flex items-center justify-between text-xs">
+                <label for="vocalVolRange" class="font-bold text-white">🎤 เสียงร้อง</label>
+                <span id="vocalVolText" class="font-mono text-emerald-300 font-bold">100%</span>
+              </div>
+              <input type="range" id="vocalVolRange" min="0" max="150" value="100" class="w-full accent-emerald-500 cursor-pointer" />
+            </div>
+
+            <!-- Music Volume -->
+            <div class="p-2.5 rounded-xl bg-black/35 border border-emerald-950 flex flex-col gap-1.5">
+              <div class="flex items-center justify-between text-xs">
+                <label for="musicVolRange" class="font-bold text-white">🎸 เสียงดนตรี</label>
+                <span id="musicVolText" class="font-mono text-emerald-300 font-bold">100%</span>
+              </div>
+              <input type="range" id="musicVolRange" min="0" max="150" value="100" class="w-full accent-emerald-500 cursor-pointer" />
+            </div>
+          </div>
         </div>
       </div>
 
@@ -343,6 +388,13 @@
 
         <!-- TAB 2: ADD SONG -->
         <div id="panelAdd" class="hidden flex flex-col gap-3">
+          <div class="p-3 rounded-xl bg-emerald-950/35 border border-emerald-600/50 flex flex-col gap-2">
+            <div class="text-xs font-bold text-emerald-300">📂 เล่นไฟล์เพลง / คาราโอเกะจากเครื่อง iPad (ไร้โฆษณา 100% • แยกเสียงร้อง/ดนตรีได้)</div>
+            <p class="text-[11px] text-emerald-100/75 leading-relaxed">เลือกไฟล์วิดีโอหรือเสียง (.mp4, .mov, .mp3, .m4a) จากแอป Files หรือ iCloud Drive เพื่อเพิ่มลงคิวและปรับแยกเสียงร้อง/ดนตรีแบบเรียลไทม์</p>
+            <button type="button" id="pickLocalFilesBtn" class="btn-tap btn-primary text-xs sm:text-sm">📂 เลือกไฟล์จากเครื่อง iPad (เลือกหลายไฟล์ได้)</button>
+            <input type="file" id="localMediaInput" accept="video/*,audio/*,.mp4,.mov,.m4v,.mp3,.m4a,.wav,.webm" multiple class="hidden" />
+          </div>
+
           <div class="p-3 rounded-xl bg-black/30 border border-emerald-900/70 flex flex-col gap-2">
             <label for="ytUrlInput" class="text-xs font-bold text-emerald-300">วางลิงก์ YouTube หรือรหัสวิดีโอ 11 หลัก</label>
             <div class="flex gap-2">
@@ -491,6 +543,21 @@
     let ytReady = false;
     let pendingVideoId = null;
     let isPlaying = false;
+    let activeMediaType = "youtube"; // "youtube" | "local"
+    let currentPlaybackRate = 1;
+
+    // Audio Mixer State (Master + Web Audio Mid/Side Vocal Separator for Local Files)
+    let masterVolume = 100;
+    let isMuted = false;
+    let vocalVolume = 100;
+    let musicVolume = 100;
+    let isVocalCut = false;
+    let prevVocalBeforeCut = 100;
+    let localAudioCtx = null;
+    let localSourceNode = null;
+    let localMasterGain = null;
+    let localVocalGain = null;
+    let localMusicGain = null;
 
     // Mic & Scoring State
     let micStream = null;
@@ -508,6 +575,21 @@
 
     // DOM
     const emptyStageOverlay = document.getElementById("emptyStageOverlay");
+    const ytPlayerEl = document.getElementById("ytPlayer");
+    const localMediaPlayer = document.getElementById("localMediaPlayer");
+    const mixerModeBadge = document.getElementById("mixerModeBadge");
+    const muteToggleBtn = document.getElementById("muteToggleBtn");
+    const masterVolRange = document.getElementById("masterVolRange");
+    const masterVolText = document.getElementById("masterVolText");
+    const vocalVolRange = document.getElementById("vocalVolRange");
+    const vocalVolText = document.getElementById("vocalVolText");
+    const musicVolRange = document.getElementById("musicVolRange");
+    const musicVolText = document.getElementById("musicVolText");
+    const vocalCutBtn = document.getElementById("vocalCutBtn");
+    const mixerResetBtn = document.getElementById("mixerResetBtn");
+    const mixerPickLocalBtn = document.getElementById("mixerPickLocalBtn");
+    const pickLocalFilesBtn = document.getElementById("pickLocalFilesBtn");
+    const localMediaInput = document.getElementById("localMediaInput");
     const stageHud = document.getElementById("stageHud");
     const stageNextText = document.getElementById("stageNextText");
     const nowTitle = document.getElementById("nowTitle");
@@ -646,6 +728,18 @@
     }
 
     function sanitizeSong(s) {
+      if (s && s.is_local && s.local_url) {
+        return {
+          id: String(s.id || ("local_" + Date.now())),
+          title: String(s.title || "ไฟล์เพลงในเครื่อง").trim(),
+          channel: String(s.channel || "ไฟล์ในเครื่อง (ไร้โฆษณา)").trim(),
+          duration: String(s.duration || "").trim(),
+          thumbnail: "",
+          is_karaoke: true,
+          is_local: true,
+          local_url: s.local_url
+        };
+      }
       const id = extractYouTubeId(s?.id || s?.url || "");
       if (!id) return null;
       return {
@@ -654,7 +748,8 @@
         channel: String(s.channel || "YouTube").trim(),
         duration: String(s.duration || "").trim(),
         thumbnail: s.thumbnail || `https://i.ytimg.com/vi/${id}/hqdefault.jpg`,
-        is_karaoke: s.is_karaoke !== false
+        is_karaoke: s.is_karaoke !== false,
+        is_local: false
       };
     }
 
@@ -684,7 +779,8 @@
     }
 
     function persistQueue() {
-      safeSave(STORAGE_QUEUE_KEY, queue);
+      // Save YouTube songs persistently (local blob URLs only live for the active session)
+      safeSave(STORAGE_QUEUE_KEY, queue.filter(s => !s.is_local));
     }
 
     function persistSets() {
@@ -749,20 +845,177 @@
       });
     }
 
+    function ensureLocalAudioGraph() {
+      if (localAudioCtx) {
+        if (localAudioCtx.state === "suspended") {
+          localAudioCtx.resume().catch(() => {});
+        }
+        return true;
+      }
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return false;
+        localAudioCtx = new AudioCtx();
+        localSourceNode = localAudioCtx.createMediaElementSource(localMediaPlayer);
+
+        const splitter = localAudioCtx.createChannelSplitter(2);
+        const merger = localAudioCtx.createChannelMerger(2);
+
+        // Mid (Center: L + R) split into Bass anchor (<180Hz kept in Music) + Vocal band (>=180Hz)
+        const midSum = localAudioCtx.createGain();
+        midSum.gain.value = 0.5;
+        splitter.connect(midSum, 0);
+        splitter.connect(midSum, 1);
+
+        const bassKeep = localAudioCtx.createBiquadFilter();
+        bassKeep.type = "lowpass";
+        bassKeep.frequency.value = 180;
+        midSum.connect(bassKeep);
+
+        const vocalBand = localAudioCtx.createBiquadFilter();
+        vocalBand.type = "highpass";
+        vocalBand.frequency.value = 180;
+        midSum.connect(vocalBand);
+
+        // Side (Stereo accompaniment: L - R and R - L)
+        const invR = localAudioCtx.createGain();
+        invR.gain.value = -1;
+        splitter.connect(invR, 1);
+
+        const invL = localAudioCtx.createGain();
+        invL.gain.value = -1;
+        splitter.connect(invL, 0);
+
+        const sideL = localAudioCtx.createGain();
+        sideL.gain.value = 0.5;
+        splitter.connect(sideL, 0);
+        invR.connect(sideL);
+
+        const sideR = localAudioCtx.createGain();
+        sideR.gain.value = 0.5;
+        splitter.connect(sideR, 1);
+        invL.connect(sideR);
+
+        localVocalGain = localAudioCtx.createGain();
+        localMusicGain = localAudioCtx.createGain();
+        localMasterGain = localAudioCtx.createGain();
+
+        vocalBand.connect(localVocalGain);
+        localVocalGain.connect(merger, 0, 0);
+        localVocalGain.connect(merger, 0, 1);
+
+        // Music = Stereo Side + Center Bass Anchor
+        const musicL = localAudioCtx.createGain();
+        const musicR = localAudioCtx.createGain();
+        sideL.connect(musicL);
+        bassKeep.connect(musicL);
+        sideR.connect(musicR);
+        bassKeep.connect(musicR);
+
+        musicL.connect(localMusicGain);
+        // Keep stereo separation via separate music gain mirrors
+        const musicGainL = localAudioCtx.createGain();
+        const musicGainR = localAudioCtx.createGain();
+        musicL.disconnect();
+        musicL.connect(musicGainL);
+        musicR.connect(musicGainR);
+        musicGainL.connect(merger, 0, 0);
+        musicGainR.connect(merger, 0, 1);
+
+        // Store both stereo music gains
+        localMusicGain = {
+          set value(v) {
+            musicGainL.gain.value = v;
+            musicGainR.gain.value = v;
+          }
+        };
+
+        localSourceNode.connect(splitter);
+        merger.connect(localMasterGain);
+        localMasterGain.connect(localAudioCtx.destination);
+        applyAudioMixer();
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function applyAudioMixer() {
+      const effMaster = isMuted ? 0 : masterVolume;
+      const effVocal = isVocalCut ? 0 : vocalVolume;
+
+      masterVolText.textContent = isMuted ? "ปิดเสียง" : `${masterVolume}%`;
+      muteToggleBtn.textContent = isMuted ? "🔇 เสียงรวม" : "🔊 เสียงรวม";
+      vocalVolText.textContent = `${effVocal}%`;
+      musicVolText.textContent = `${musicVolume}%`;
+
+      vocalCutBtn.classList.toggle("btn-primary", isVocalCut);
+      vocalCutBtn.classList.toggle("btn-outline", !isVocalCut);
+      vocalCutBtn.textContent = isVocalCut ? "🎤 เปิดเสียงร้องคืน" : "🔇 ตัดเสียงร้อง";
+
+      if (activeMediaType === "local") {
+        mixerModeBadge.textContent = "🟢 ไฟล์ในเครื่อง: ปรับแยกเสียงร้อง/ดนตรีได้จริง";
+        mixerModeBadge.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-500/40";
+        if (localMasterGain && localVocalGain && localMusicGain) {
+          localMasterGain.gain.value = effMaster / 100;
+          localVocalGain.gain.value = effVocal / 100;
+          localMusicGain.value = musicVolume / 100;
+        } else {
+          localMediaPlayer.volume = effMaster / 100;
+          localMediaPlayer.muted = isMuted;
+        }
+      } else {
+        mixerModeBadge.textContent = "🟡 โหมด YouTube: ปรับได้เฉพาะเสียงรวม";
+        mixerModeBadge.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-500/40";
+        if (ytReady && ytPlayer) {
+          try {
+            if (isMuted) ytPlayer.mute();
+            else {
+              ytPlayer.unMute();
+              ytPlayer.setVolume(masterVolume);
+            }
+          } catch (_) {}
+        }
+      }
+    }
+
     function playSongAt(idx) {
       if (idx < 0 || idx >= queue.length) return;
       currentIndex = idx;
       const song = queue[idx];
       emptyStageOverlay.classList.add("hidden");
       nowTitle.textContent = `${idx + 1}. ${song.title}`;
-      nowMeta.textContent = `${song.channel || "YouTube"} • ${song.is_karaoke ? "คาราโอเกะ" : "ต้นฉบับ"}`;
+      nowMeta.textContent = song.is_local
+        ? "ไฟล์ในเครื่อง (ไร้โฆษณา) • รองรับแยกเสียงร้อง/ดนตรี"
+        : `${song.channel || "YouTube"} • ${song.is_karaoke ? "คาราโอเกะ" : "ต้นฉบับ"}`;
       updateStageHud();
       renderQueue();
 
-      if (ytReady && ytPlayer && typeof ytPlayer.loadVideoById === "function") {
-        ytPlayer.loadVideoById(song.id);
+      if (song.is_local && song.local_url) {
+        activeMediaType = "local";
+        if (ytReady && ytPlayer && typeof ytPlayer.pauseVideo === "function") {
+          try { ytPlayer.pauseVideo(); } catch (_) {}
+        }
+        if (ytPlayerEl) ytPlayerEl.classList.add("hidden");
+        localMediaPlayer.classList.remove("hidden");
+        ensureLocalAudioGraph();
+        localMediaPlayer.src = song.local_url;
+        localMediaPlayer.playbackRate = currentPlaybackRate;
+        applyAudioMixer();
+        localMediaPlayer.play().catch(() => {
+          showToast("แตะปุ่ม ▶ เล่น / หยุด เพื่อเริ่มเล่นไฟล์บน iPad", false);
+        });
       } else {
-        pendingVideoId = song.id;
+        activeMediaType = "youtube";
+        localMediaPlayer.pause();
+        localMediaPlayer.classList.add("hidden");
+        if (ytPlayerEl) ytPlayerEl.classList.remove("hidden");
+        applyAudioMixer();
+        if (ytReady && ytPlayer && typeof ytPlayer.loadVideoById === "function") {
+          ytPlayer.loadVideoById(song.id);
+        } else {
+          pendingVideoId = song.id;
+        }
       }
 
       if (autoScoreToggle.checked) {
@@ -806,7 +1059,9 @@
         const isCurrent = idx === currentIndex;
         items.push(`
           <div class="flex items-center gap-2.5 p-2 rounded-xl border ${isCurrent ? "bg-emerald-900/45 border-emerald-400" : "bg-black/30 border-emerald-950"}">
-            <img src="${escapeHtml(song.thumbnail)}" alt="" class="w-14 h-10 object-cover rounded-lg shrink-0 bg-black" loading="lazy" />
+            ${song.is_local
+              ? `<div class="w-14 h-10 rounded-lg shrink-0 bg-emerald-900/60 border border-emerald-500/40 flex items-center justify-center text-lg">📂</div>`
+              : `<img src="${escapeHtml(song.thumbnail)}" alt="" class="w-14 h-10 object-cover rounded-lg shrink-0 bg-black" loading="lazy" />`}
             <div class="min-w-0 flex-1">
               <div class="text-xs sm:text-sm font-semibold ${isCurrent ? "text-emerald-300" : "text-white"} truncate">${idx + 1}. ${escapeHtml(song.title)}</div>
               <div class="text-[11px] text-emerald-200/65 truncate">${escapeHtml(song.channel)} ${song.is_karaoke ? "• คาราโอเกะ" : "• ต้นฉบับ"}</div>
@@ -1506,6 +1761,12 @@
         playSongAt(0);
         return;
       }
+      if (activeMediaType === "local") {
+        ensureLocalAudioGraph();
+        if (localMediaPlayer.paused) localMediaPlayer.play().catch(() => {});
+        else localMediaPlayer.pause();
+        return;
+      }
       if (!ytPlayer || !ytReady) return;
       if (isPlaying) ytPlayer.pauseVideo();
       else ytPlayer.playVideo();
@@ -1513,6 +1774,11 @@
     nextBtn.addEventListener("click", playNextSong);
     prevBtn.addEventListener("click", playPrevSong);
     restartBtn.addEventListener("click", () => {
+      if (activeMediaType === "local") {
+        localMediaPlayer.currentTime = 0;
+        localMediaPlayer.play().catch(() => {});
+        return;
+      }
       if (ytPlayer && ytReady) {
         ytPlayer.seekTo(0, true);
         ytPlayer.playVideo();
@@ -1524,13 +1790,20 @@
         showToast("ยังไม่ได้เลือกเพลง", true);
         return;
       }
+      if (song.is_local) {
+        showToast("เพลงนี้เป็นไฟล์ในเครื่อง (เล่นแบบไร้โฆษณาอยู่แล้ว)");
+        return;
+      }
       window.open(`https://www.youtube.com/watch?v=${encodeURIComponent(song.id)}`, "_blank", "noopener");
     });
 
     document.querySelectorAll(".rate-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         const rate = Number(btn.dataset.rate);
-        if (ytPlayer && ytReady && typeof ytPlayer.setPlaybackRate === "function") {
+        currentPlaybackRate = rate;
+        if (activeMediaType === "local") {
+          localMediaPlayer.playbackRate = rate;
+        } else if (ytPlayer && ytReady && typeof ytPlayer.setPlaybackRate === "function") {
           ytPlayer.setPlaybackRate(rate);
         }
         document.querySelectorAll(".rate-btn").forEach((b) => {
@@ -1538,6 +1811,117 @@
         });
         btn.className = "rate-btn px-2 py-1 rounded-md bg-emerald-600 text-white border border-emerald-500";
       });
+    });
+
+    // Local Media Player events
+    localMediaPlayer.addEventListener("play", () => {
+      isPlaying = true;
+      playPauseBtn.textContent = "⏸ หยุดชั่วคราว";
+      ensureLocalAudioGraph();
+    });
+    localMediaPlayer.addEventListener("pause", () => {
+      isPlaying = false;
+      playPauseBtn.textContent = "▶ เล่นต่อ";
+    });
+    localMediaPlayer.addEventListener("ended", () => {
+      isPlaying = false;
+      playPauseBtn.textContent = "▶ เล่น / หยุด";
+      if (isMicActive) finishAndShowScore(true);
+      else playNextSong();
+    });
+    localMediaPlayer.addEventListener("error", () => {
+      showToast("ไม่สามารถเล่นไฟล์นี้ได้ กรุณาเลือกไฟล์ .mp4, .mov หรือ .mp3", true);
+    });
+
+    // Mixer Controls
+    masterVolRange.addEventListener("input", () => {
+      masterVolume = Number(masterVolRange.value);
+      if (masterVolume > 0 && isMuted) isMuted = false;
+      applyAudioMixer();
+    });
+    muteToggleBtn.addEventListener("click", () => {
+      isMuted = !isMuted;
+      applyAudioMixer();
+    });
+    vocalVolRange.addEventListener("input", () => {
+      vocalVolume = Number(vocalVolRange.value);
+      if (vocalVolume > 0 && isVocalCut) isVocalCut = false;
+      applyAudioMixer();
+      if (activeMediaType !== "local") {
+        showToast("โหมด YouTube ปรับได้เฉพาะเสียงรวม — กด 📂 ไฟล์ในเครื่อง เพื่อปรับแยกเสียงร้อง/ดนตรี", false);
+      }
+    });
+    musicVolRange.addEventListener("input", () => {
+      musicVolume = Number(musicVolRange.value);
+      applyAudioMixer();
+      if (activeMediaType !== "local") {
+        showToast("โหมด YouTube ปรับได้เฉพาะเสียงรวม — กด 📂 ไฟล์ในเครื่อง เพื่อปรับแยกเสียงร้อง/ดนตรี", false);
+      }
+    });
+    vocalCutBtn.addEventListener("click", () => {
+      if (!isVocalCut) {
+        prevVocalBeforeCut = vocalVolume > 0 ? vocalVolume : 100;
+        isVocalCut = true;
+        vocalVolRange.value = "0";
+      } else {
+        isVocalCut = false;
+        vocalVolume = prevVocalBeforeCut;
+        vocalVolRange.value = String(vocalVolume);
+      }
+      applyAudioMixer();
+      if (activeMediaType !== "local") {
+        showToast("เปิดโหมดตัดเสียงร้องไว้แล้ว — จะทำงานทันทีเมื่อเล่น 📂 ไฟล์ในเครื่อง");
+      } else {
+        showToast(isVocalCut ? "🔇 ตัดเสียงร้องแล้ว (โหมดคาราโอเกะ)" : "🎤 เปิดเสียงร้องคืนแล้ว");
+      }
+    });
+    mixerResetBtn.addEventListener("click", () => {
+      masterVolume = 100;
+      isMuted = false;
+      vocalVolume = 100;
+      musicVolume = 100;
+      isVocalCut = false;
+      masterVolRange.value = "100";
+      vocalVolRange.value = "100";
+      musicVolRange.value = "100";
+      applyAudioMixer();
+      showToast("รีเซ็ตระดับเสียงกลับค่าเริ่มต้นแล้ว");
+    });
+
+    // Local File Picker
+    function openLocalPicker() {
+      localMediaInput.click();
+    }
+    pickLocalFilesBtn.addEventListener("click", openLocalPicker);
+    mixerPickLocalBtn.addEventListener("click", openLocalPicker);
+    localMediaInput.addEventListener("change", (e) => {
+      const files = Array.from(e.target.files || []);
+      localMediaInput.value = "";
+      if (!files.length) return;
+      const firstNewIdx = queue.length;
+      let added = 0;
+      for (const f of files) {
+        if (queue.length >= MAX_SONGS) break;
+        const url = URL.createObjectURL(f);
+        const cleanTitle = f.name.replace(/\.[^/.]+$/, "");
+        queue.push(sanitizeSong({
+          id: "local_" + Date.now() + "_" + added,
+          title: cleanTitle,
+          channel: "ไฟล์ในเครื่อง (ไร้โฆษณา)",
+          is_local: true,
+          local_url: url
+        }));
+        added++;
+      }
+      if (!added) {
+        showToast(`คิวเพลงเต็ม ${MAX_SONGS} เพลงแล้ว กรุณาล้างคิวก่อน`, true);
+        return;
+      }
+      renderQueue();
+      updateStageHud();
+      switchTab("queue");
+      showToast(`เพิ่ม ${added} ไฟล์จากเครื่องแล้ว (ปรับเสียงร้อง/ดนตรี & ตัดเสียงร้องได้จริง)`);
+      playSongAt(firstNewIdx);
     });
 
     // Stage Mode & Help Modal
