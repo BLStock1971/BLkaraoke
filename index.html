@@ -181,11 +181,19 @@
         </div>
       </div>
 
-      <div class="flex items-center gap-2">
-        <button type="button" id="stageModeBtn" class="btn-tap btn-outline px-3 text-xs sm:text-sm">
+      <form id="topSearchForm" class="order-3 lg:order-2 w-full lg:w-auto lg:flex-1 max-w-xl flex items-center gap-1.5">
+        <input type="text" id="topSearchInput" placeholder="ค้นหาเพลง / ศิลปิน เช่น อัสนี, คาราบาว, พริกขี้หนู..." class="flex-1 min-w-0 h-10 sm:h-11 px-3.5 rounded-xl bg-black/55 border border-emerald-800/90 text-sm text-white placeholder-emerald-200/45 focus:outline-none focus:border-emerald-400" />
+        <button type="submit" id="topSearchBtn" class="btn-tap btn-primary px-3.5 text-xs sm:text-sm shrink-0">🔍 ค้นหา</button>
+      </form>
+
+      <div class="order-2 lg:order-3 flex items-center gap-1.5 sm:gap-2">
+        <button type="button" id="stageModeBtn" class="btn-tap btn-outline px-2.5 sm:px-3 text-xs sm:text-sm">
           📺 โหมดเวที / TV
         </button>
-        <button type="button" id="helpModalBtn" class="btn-tap btn-outline px-3 text-xs sm:text-sm">
+        <button type="button" id="apiKeyModalBtn" class="btn-tap btn-outline px-2.5 text-xs sm:text-sm" title="ตั้งค่า YouTube API Key (ไม่บังคับ)">
+          ⚙️ API
+        </button>
+        <button type="button" id="helpModalBtn" class="btn-tap btn-outline px-2.5 sm:px-3 text-xs sm:text-sm">
           📲 วิธีเพิ่มลงหน้าจอ
         </button>
       </div>
@@ -297,10 +305,30 @@
     <section id="sideColumn" class="lg:col-span-5 flex flex-col gap-3">
       <div class="glass-card p-3 sm:p-4 flex flex-col gap-3">
         <!-- Tabs -->
-        <div class="flex gap-1.5 p-1 rounded-xl bg-black/35 border border-emerald-950">
-          <button type="button" id="tabQueueBtn" class="tab-btn active">📋 คิวเพลง (<span id="queueCountTab">0</span>)</button>
-          <button type="button" id="tabAddBtn" class="tab-btn">➕ เพิ่มเพลง</button>
-          <button type="button" id="tabSetsBtn" class="tab-btn">📁 ชุดเพลง (<span id="setsCountTab">0</span>/10)</button>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-1 p-1 rounded-xl bg-black/35 border border-emerald-950">
+          <button type="button" id="tabSearchBtn" class="tab-btn text-xs">🔍 ผลค้นหา (<span id="searchCountTab">0</span>)</button>
+          <button type="button" id="tabQueueBtn" class="tab-btn active text-xs">📋 คิวเพลง (<span id="queueCountTab">0</span>)</button>
+          <button type="button" id="tabAddBtn" class="tab-btn text-xs">➕ เพิ่มเพลง</button>
+          <button type="button" id="tabSetsBtn" class="tab-btn text-xs">📁 ชุดเพลง (<span id="setsCountTab">0</span>/10)</button>
+        </div>
+
+        <!-- TAB 0: SEARCH RESULTS (Windows-style multi-song search) -->
+        <div id="panelSearch" class="hidden flex flex-col gap-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-1.5">
+            <div class="flex items-center gap-1">
+              <button type="button" data-sfilter="all" class="sfilter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-600 text-white border border-emerald-500">ทั้งหมด</button>
+              <button type="button" data-sfilter="karaoke" class="sfilter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white/5 text-emerald-200 border border-emerald-900">🎤 คาราโอเกะ</button>
+              <button type="button" data-sfilter="other" class="sfilter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white/5 text-emerald-200 border border-emerald-900">🎵 ต้นฉบับ/MV</button>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" id="searchSaveSetBtn" class="btn-tap btn-outline px-2.5 text-[11px]" style="min-height:34px;">💾 บันทึกชุด</button>
+              <button type="button" id="searchGoQueueBtn" class="btn-tap btn-outline px-2.5 text-[11px]" style="min-height:34px;">📋 ดูคิว</button>
+            </div>
+          </div>
+          <div id="searchStatusBar" class="text-xs text-emerald-200/80 bg-black/30 border border-emerald-900/70 rounded-xl px-3 py-2 flex items-center justify-between gap-2">
+            <span id="searchStatusText">พิมพ์ชื่อเพลงหรือศิลปินในช่องค้นหาด้านบน แล้วกด "ค้นหา" เพื่อเลือกหลายเพลงเพิ่มลงคิว</span>
+          </div>
+          <div id="searchResultsList" class="queue-scroll flex flex-col gap-2 pr-0.5"></div>
         </div>
 
         <!-- TAB 1: QUEUE -->
@@ -403,6 +431,24 @@
     </div>
   </div>
 
+  <!-- YouTube API Key Modal (Optional for fastest official search) -->
+  <div id="apiKeyModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-card max-w-md w-full p-5 flex flex-col gap-3 text-sm">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-emerald-300">⚙️ ตั้งค่าการค้นหาเพลง (YouTube API Key)</h3>
+        <button type="button" id="closeApiKeyModalBtn" class="text-emerald-200 text-lg px-2">✕</button>
+      </div>
+      <p class="text-xs text-emerald-100/85 leading-relaxed">
+        ปกติแอปจะค้นหาเพลงผ่านเซิร์ฟเวอร์สาธารณะให้อัตโนมัติ (ฟรี ไม่ต้องตั้งค่า) แต่หากต้องการความเร็วและเสถียรสูงสุด 100% สามารถใส่ <strong>YouTube Data API v3 Key</strong> ฟรีจาก Google Cloud ได้ที่นี่ (บันทึกเฉพาะในเครื่องนี้)
+      </p>
+      <input type="password" id="ytApiKeyInput" placeholder="AIzaSy... (เว้นว่างไว้เพื่อใช้ระบบค้นหาฟรีอัตโนมัติ)" class="h-11 px-3 rounded-xl bg-black/50 border border-emerald-800 text-sm text-white focus:outline-none focus:border-emerald-400" />
+      <div class="flex flex-wrap gap-2 justify-end">
+        <button type="button" id="clearApiKeyBtn" class="btn-tap btn-outline px-3 text-xs text-rose-200">ล้าง Key</button>
+        <button type="button" id="saveApiKeyBtn" class="btn-tap btn-primary px-4 text-xs">บันทึกการตั้งค่า</button>
+      </div>
+    </div>
+  </div>
+
   <div id="toastBox" class="toast-box"></div>
 
   <script>
@@ -410,13 +456,36 @@
     const STORAGE_QUEUE_KEY = "drbl_ios_queue_v1";
     const STORAGE_SETS_KEY = "drbl_ios_sets_v1";
     const STORAGE_SCORES_KEY = "drbl_ios_scores_v1";
+    const STORAGE_YT_KEY = "drbl_ios_yt_api_key_v1";
     const MAX_SETS = 10;
     const MAX_SONGS = 60;
+
+    const PIPED_INSTANCES = [
+      "https://pipedapi.kavin.rocks",
+      "https://pipedapi.leptons.xyz",
+      "https://pipedapi.adminforge.de",
+      "https://api.piped.yt",
+      "https://api.piped.private.coffee",
+      "https://pipedapi.owo.si",
+      "https://pipedapi.drgns.space",
+      "https://pipedapi.ducks.party"
+    ];
+    const INVIDIOUS_INSTANCES = [
+      "https://inv.thepixora.com",
+      "https://inv.nadeko.net",
+      "https://invidious.nerdvpn.de"
+    ];
+    const KARAOKE_REGEX = /karaoke|คาราโอเกะ|ดนตรีฝึกร้อง|off\s*vocal|instrumental|backing\s*track|ตัดเสียงร้อง|minus\s*one/i;
 
     // State
     let queue = [];
     let savedSets = [];
     let scoreHistory = [];
+    let searchResults = [];
+    let localSearchMatches = [];
+    let searchFilter = "all";
+    let lastSearchQuery = "";
+    let isSearching = false;
     let currentIndex = -1;
     let ytPlayer = null;
     let ytReady = false;
@@ -451,12 +520,29 @@
     const savedSetsList = document.getElementById("savedSetsList");
     const toastBox = document.getElementById("toastBox");
 
+    const topSearchForm = document.getElementById("topSearchForm");
+    const topSearchInput = document.getElementById("topSearchInput");
+    const topSearchBtn = document.getElementById("topSearchBtn");
+    const tabSearchBtn = document.getElementById("tabSearchBtn");
     const tabQueueBtn = document.getElementById("tabQueueBtn");
     const tabAddBtn = document.getElementById("tabAddBtn");
     const tabSetsBtn = document.getElementById("tabSetsBtn");
+    const searchCountTab = document.getElementById("searchCountTab");
+    const panelSearch = document.getElementById("panelSearch");
     const panelQueue = document.getElementById("panelQueue");
     const panelAdd = document.getElementById("panelAdd");
     const panelSets = document.getElementById("panelSets");
+    const searchStatusText = document.getElementById("searchStatusText");
+    const searchResultsList = document.getElementById("searchResultsList");
+    const searchSaveSetBtn = document.getElementById("searchSaveSetBtn");
+    const searchGoQueueBtn = document.getElementById("searchGoQueueBtn");
+
+    const apiKeyModalBtn = document.getElementById("apiKeyModalBtn");
+    const apiKeyModal = document.getElementById("apiKeyModal");
+    const closeApiKeyModalBtn = document.getElementById("closeApiKeyModalBtn");
+    const ytApiKeyInput = document.getElementById("ytApiKeyInput");
+    const saveApiKeyBtn = document.getElementById("saveApiKeyBtn");
+    const clearApiKeyBtn = document.getElementById("clearApiKeyBtn");
 
     const playPauseBtn = document.getElementById("playPauseBtn");
     const prevBtn = document.getElementById("prevBtn");
@@ -1002,20 +1088,414 @@
 
     // Tabs
     function switchTab(name) {
+      const isR = name === "search";
       const isQ = name === "queue";
       const isA = name === "add";
       const isS = name === "sets";
+      tabSearchBtn.classList.toggle("active", isR);
       tabQueueBtn.classList.toggle("active", isQ);
       tabAddBtn.classList.toggle("active", isA);
       tabSetsBtn.classList.toggle("active", isS);
+      panelSearch.classList.toggle("hidden", !isR);
       panelQueue.classList.toggle("hidden", !isQ);
       panelAdd.classList.toggle("hidden", !isA);
       panelSets.classList.toggle("hidden", !isS);
     }
+    tabSearchBtn.addEventListener("click", () => switchTab("search"));
     tabQueueBtn.addEventListener("click", () => switchTab("queue"));
     tabAddBtn.addEventListener("click", () => switchTab("add"));
     tabSetsBtn.addEventListener("click", () => switchTab("sets"));
     queueFilterInput.addEventListener("input", renderQueue);
+
+    // =========================================================================
+    // Windows-Style Multi-Song Search (Official YT API -> Piped/Invidious -> Local)
+    // =========================================================================
+    function formatDurationSec(sec) {
+      const s = Number(sec);
+      if (!Number.isFinite(s) || s <= 0) return "";
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      const r = Math.floor(s % 60);
+      return h > 0
+        ? `${h}:${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`
+        : `${m}:${String(r).padStart(2, "0")}`;
+    }
+
+    async function fetchJsonWithTimeout(url, timeoutMs = 6500) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const res = await fetch(url, { signal: controller.signal, headers: { "Accept": "application/json" } });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return await res.json();
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    function normalizeSearchItem(raw) {
+      if (!raw || !raw.id) return null;
+      const id = extractYouTubeId(raw.id);
+      if (!id) return null;
+      const title = String(raw.title || `YouTube (${id})`).trim();
+      const channel = String(raw.channel || "YouTube").trim();
+      const isKaraoke = KARAOKE_REGEX.test(title) || KARAOKE_REGEX.test(channel);
+      return {
+        id,
+        title,
+        channel,
+        duration: String(raw.duration || ""),
+        thumbnail: `https://i.ytimg.com/vi/${id}/hqdefault.jpg`,
+        is_karaoke: isKaraoke
+      };
+    }
+
+    function dedupeAndSortSearch(items) {
+      const seen = new Set();
+      const unique = [];
+      for (const item of items) {
+        const clean = normalizeSearchItem(item);
+        if (!clean || seen.has(clean.id)) continue;
+        seen.add(clean.id);
+        unique.push(clean);
+      }
+      unique.sort((a, b) => Number(b.is_karaoke) - Number(a.is_karaoke));
+      return unique;
+    }
+
+    async function searchViaYouTubeApi(query, apiKey) {
+      const queries = KARAOKE_REGEX.test(query) ? [query] : [`${query} คาราโอเกะ`, query];
+      const all = [];
+      for (const q of queries) {
+        const url = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=12&q=${encodeURIComponent(q)}&key=${encodeURIComponent(apiKey)}`;
+        const data = await fetchJsonWithTimeout(url, 7000);
+        const items = Array.isArray(data.items) ? data.items : [];
+        for (const it of items) {
+          const vid = it?.id?.videoId;
+          if (!vid) continue;
+          const parser = new DOMParser();
+          const decodedTitle = parser.parseFromString(it.snippet?.title || "", "text/html").documentElement.textContent || it.snippet?.title || "";
+          all.push({
+            id: vid,
+            title: decodedTitle,
+            channel: it.snippet?.channelTitle || "YouTube",
+            duration: ""
+          });
+        }
+      }
+      return dedupeAndSortSearch(all);
+    }
+
+    async function searchViaPiped(base, query) {
+      const queries = KARAOKE_REGEX.test(query) ? [query] : [`${query} คาราโอเกะ`, query];
+      const all = [];
+      for (const q of queries) {
+        const url = `${base}/search?q=${encodeURIComponent(q)}&filter=videos`;
+        const data = await fetchJsonWithTimeout(url, 6000);
+        const items = Array.isArray(data.items) ? data.items : (Array.isArray(data) ? data : []);
+        for (const it of items) {
+          if (it.type && it.type !== "stream") continue;
+          const vid = extractYouTubeId(it.url || it.id || "");
+          if (!vid) continue;
+          all.push({
+            id: vid,
+            title: it.title || "",
+            channel: it.uploaderName || it.uploader || "YouTube",
+            duration: formatDurationSec(it.duration)
+          });
+        }
+      }
+      return dedupeAndSortSearch(all);
+    }
+
+    async function searchViaInvidious(base, query) {
+      const queries = KARAOKE_REGEX.test(query) ? [query] : [`${query} คาราโอเกะ`, query];
+      const all = [];
+      for (const q of queries) {
+        const url = `${base}/api/v1/search?q=${encodeURIComponent(q)}&type=video`;
+        const data = await fetchJsonWithTimeout(url, 6000);
+        const items = Array.isArray(data) ? data : [];
+        for (const it of items) {
+          if (it.type && it.type !== "video") continue;
+          const vid = extractYouTubeId(it.videoId || "");
+          if (!vid) continue;
+          all.push({
+            id: vid,
+            title: it.title || "",
+            channel: it.author || "YouTube",
+            duration: formatDurationSec(it.lengthSeconds)
+          });
+        }
+      }
+      return dedupeAndSortSearch(all);
+    }
+
+    function searchLocalLibrary(query) {
+      const q = query.trim().toLowerCase();
+      if (!q) return [];
+      const terms = q.split(/\s+/).filter(Boolean);
+      const pool = [...PRESET_PARTY_60, ...queue];
+      for (const st of savedSets) {
+        if (Array.isArray(st.songs)) pool.push(...st.songs);
+      }
+      const seen = new Set();
+      const matched = [];
+      for (const s of pool) {
+        if (!s || !s.id || seen.has(s.id)) continue;
+        const hay = `${s.title || ""} ${s.channel || ""}`.toLowerCase();
+        if (terms.every(t => hay.includes(t))) {
+          seen.add(s.id);
+          matched.push(sanitizeSong(s));
+        }
+      }
+      return matched;
+    }
+
+    function addSongToQueue(songObj, playNow = false) {
+      const song = sanitizeSong(songObj);
+      if (!song) return;
+      if (playNow) {
+        const existingIdx = queue.findIndex(q => q.id === song.id);
+        if (existingIdx !== -1) {
+          playSongAt(existingIdx);
+          showToast(`กำลังเล่น "${song.title}"`);
+          return;
+        }
+        queue.push(song);
+        persistQueue();
+        renderQueue();
+        updateStageHud();
+        playSongAt(queue.length - 1);
+        showToast(`เพิ่มและเริ่มเล่น "${song.title}"`);
+        return;
+      }
+      if (queue.length >= MAX_SONGS) {
+        showToast(`คิวเพลงครบ ${MAX_SONGS} เพลงแล้ว (สามารถบันทึกเป็นชุดแล้วล้างคิวเพื่อทำชุดใหม่ได้)`, true);
+        return;
+      }
+      queue.push(song);
+      persistQueue();
+      renderQueue();
+      updateStageHud();
+      showToast(`เพิ่ม "${song.title}" ลงคิวแล้ว (คิวทั้งหมด ${queue.length} เพลง)`);
+    }
+
+    function buildSearchCardHtml(song, idx, badgeText, badgeClass) {
+      const inQueue = queue.some(q => q.id === song.id);
+      return `
+        <div class="p-2 rounded-xl border border-emerald-950/90 bg-black/35 flex items-center gap-2.5">
+          <img src="${escapeHtml(song.thumbnail)}" alt="" class="w-16 h-11 object-cover rounded-lg bg-black shrink-0" loading="lazy" />
+          <div class="min-w-0 flex-1">
+            <div class="text-xs sm:text-sm font-semibold text-white line-clamp-2 leading-snug">${escapeHtml(song.title)}</div>
+            <div class="flex flex-wrap items-center gap-1.5 mt-0.5 text-[11px] text-emerald-200/70">
+              <span class="px-1.5 py-0.5 rounded ${badgeClass} text-[10px] font-bold">${badgeText}</span>
+              <span class="truncate max-w-[140px]">${escapeHtml(song.channel)}</span>
+              ${song.duration ? `<span class="font-mono text-emerald-300/80">${escapeHtml(song.duration)}</span>` : ""}
+              ${inQueue ? `<span class="text-emerald-400 font-bold">✓ อยู่ในคิว</span>` : ""}
+            </div>
+          </div>
+          <div class="flex flex-col gap-1 shrink-0">
+            <button type="button" data-sact="play" data-sid="${escapeHtml(song.id)}" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold">▶ เล่นเลย</button>
+            <button type="button" data-sact="add" data-sid="${escapeHtml(song.id)}" class="px-2.5 py-1.5 rounded-lg bg-emerald-900/60 hover:bg-emerald-800/80 border border-emerald-600/60 text-emerald-100 text-[11px] font-bold">+ เพิ่มคิว</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSearchResults() {
+      const combined = [...searchResults];
+      const onlineIds = new Set(combined.map(x => x.id));
+      const extraLocal = localSearchMatches.filter(x => !onlineIds.has(x.id));
+      const totalCount = combined.length + extraLocal.length;
+      searchCountTab.textContent = String(totalCount);
+
+      if (isSearching) {
+        searchResultsList.innerHTML = `<div class="text-center py-8 text-sm text-emerald-300 animate-pulse">🔍 กำลังค้นหาเพลง "${escapeHtml(lastSearchQuery)}" จาก YouTube...</div>`;
+        return;
+      }
+
+      if (!lastSearchQuery) {
+        searchResultsList.innerHTML = `<div class="text-center py-8 text-xs text-emerald-200/65 leading-relaxed">พิมพ์ชื่อเพลงหรือศิลปินในช่องค้นหาด้านบน<br/>เช่น <strong>อัสนี</strong>, <strong>คาราบาว</strong>, <strong>พริกขี้หนู</strong> แล้วกด <strong>🔍 ค้นหา</strong></div>`;
+        return;
+      }
+
+      const karaokeItems = combined.filter(s => s.is_karaoke);
+      const otherItems = combined.filter(s => !s.is_karaoke);
+
+      let htmlParts = [];
+      if ((searchFilter === "all" || searchFilter === "karaoke") && karaokeItems.length) {
+        htmlParts.push(`<div class="text-[11px] font-bold text-emerald-300 px-1 pt-1">🎤 เพลงคาราโอเกะ (${karaokeItems.length} เพลง)</div>`);
+        karaokeItems.forEach((s, i) => {
+          htmlParts.push(buildSearchCardHtml(s, i, "🎤 คาราโอเกะ", "bg-emerald-600/30 text-emerald-200 border border-emerald-500/40"));
+        });
+      }
+      if ((searchFilter === "all" || searchFilter === "other") && otherItems.length) {
+        htmlParts.push(`<div class="text-[11px] font-bold text-amber-300 px-1 pt-2">🎵 เพลงทั่วไป / ต้นฉบับ MV (${otherItems.length} เพลง)</div>`);
+        otherItems.forEach((s, i) => {
+          htmlParts.push(buildSearchCardHtml(s, i, "🎵 ต้นฉบับ/MV", "bg-amber-500/20 text-amber-200 border border-amber-500/40"));
+        });
+      }
+      if (extraLocal.length && searchFilter !== "other") {
+        htmlParts.push(`<div class="text-[11px] font-bold text-sky-300 px-1 pt-2">📚 เพลงที่ตรงกันในคลังเครื่อง (${extraLocal.length} เพลง)</div>`);
+        extraLocal.forEach((s, i) => {
+          htmlParts.push(buildSearchCardHtml(s, i, "📚 คลังเครื่อง", "bg-sky-500/20 text-sky-200 border border-sky-500/40"));
+        });
+      }
+
+      if (!htmlParts.length) {
+        const ytFallbackUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(lastSearchQuery + " คาราโอเกะ")}`;
+        htmlParts.push(`
+          <div class="p-4 rounded-xl bg-black/35 border border-emerald-900/80 text-center flex flex-col items-center gap-2.5">
+            <div class="text-xs text-emerald-100/90 leading-relaxed">
+              ไม่พบผลค้นหาออนไลน์สำหรับ "<strong>${escapeHtml(lastSearchQuery)}</strong>" ในขณะนี้ (เซิร์ฟเวอร์ค้นหาสาธารณะอาจติดลิมิตชั่วคราว)
+            </div>
+            <div class="flex flex-wrap justify-center gap-2">
+              <a href="${ytFallbackUrl}" target="_blank" rel="noopener" class="btn-tap btn-primary px-3 text-xs">↗ เปิดค้นหาบน YouTube</a>
+              <button type="button" id="fallbackApiKeyBtn" class="btn-tap btn-outline px-3 text-xs">⚙️ ใส่ YouTube API Key ฟรี</button>
+            </div>
+          </div>
+        `);
+      }
+
+      searchResultsList.innerHTML = htmlParts.join("");
+
+      const allMap = new Map();
+      [...combined, ...extraLocal].forEach(s => allMap.set(s.id, s));
+
+      searchResultsList.querySelectorAll("button[data-sact]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const song = allMap.get(btn.dataset.sid);
+          if (!song) return;
+          addSongToQueue(song, btn.dataset.sact === "play");
+          renderSearchResults();
+        });
+      });
+
+      const fbBtn = document.getElementById("fallbackApiKeyBtn");
+      if (fbBtn) {
+        fbBtn.addEventListener("click", () => {
+          ytApiKeyInput.value = safeLoad(STORAGE_YT_KEY, "");
+          apiKeyModal.classList.remove("hidden");
+        });
+      }
+    }
+
+    async function performSongSearch(rawQuery) {
+      const q = String(rawQuery || "").trim();
+      if (!q) {
+        showToast("กรุณาพิมพ์ชื่อเพลงหรือศิลปินที่ต้องการค้นหา", true);
+        return;
+      }
+
+      // If user pasted a YouTube URL directly into the search bar, add/play it immediately
+      const directId = extractYouTubeId(q);
+      if (directId && (q.includes("youtu") || q.length === 11)) {
+        const meta = await fetchYouTubeMeta(directId);
+        addSongToQueue({ id: directId, title: meta.title, channel: meta.channel, is_karaoke: KARAOKE_REGEX.test(meta.title) }, false);
+        switchTab("queue");
+        return;
+      }
+
+      lastSearchQuery = q;
+      isSearching = true;
+      searchResults = [];
+      localSearchMatches = searchLocalLibrary(q);
+      switchTab("search");
+      searchStatusText.textContent = `กำลังค้นหา "${q}"...`;
+      renderSearchResults();
+      topSearchBtn.disabled = true;
+
+      let sourceLabel = "";
+      try {
+        const savedApiKey = String(safeLoad(STORAGE_YT_KEY, "") || "").trim();
+        if (savedApiKey) {
+          try {
+            searchResults = await searchViaYouTubeApi(q, savedApiKey);
+            if (searchResults.length) sourceLabel = "YouTube API";
+          } catch (_) {
+            // Fall through to free public instances
+          }
+        }
+
+        if (!searchResults.length) {
+          for (const base of PIPED_INSTANCES) {
+            try {
+              const res = await searchViaPiped(base, q);
+              if (res.length) {
+                searchResults = res;
+                sourceLabel = "YouTube Search";
+                break;
+              }
+            } catch (_) {}
+          }
+        }
+
+        if (!searchResults.length) {
+          for (const base of INVIDIOUS_INSTANCES) {
+            try {
+              const res = await searchViaInvidious(base, q);
+              if (res.length) {
+                searchResults = res;
+                sourceLabel = "YouTube Search";
+                break;
+              }
+            } catch (_) {}
+          }
+        }
+      } catch (_) {
+        // Handled cleanly in UI fallback below
+      } finally {
+        isSearching = false;
+        topSearchBtn.disabled = false;
+        const total = searchResults.length + localSearchMatches.filter(x => !searchResults.some(r => r.id === x.id)).length;
+        if (searchResults.length) {
+          searchStatusText.textContent = `พบ ${total} เพลงสำหรับ "${q}" (${sourceLabel}) • กด + เพิ่มคิวได้หลายเพลง แล้วกด 💾 บันทึกชุด`;
+        } else if (localSearchMatches.length) {
+          searchStatusText.textContent = `พบ ${localSearchMatches.length} เพลงในคลังเครื่อง (เซิร์ฟเวอร์ค้นหาออนไลน์ไม่ตอบสนองชั่วคราว)`;
+        } else {
+          searchStatusText.textContent = `ไม่พบผลค้นหาออนไลน์สำหรับ "${q}" — กดเปิด YouTube หรือตั้งค่า API Key ได้`;
+        }
+        renderSearchResults();
+      }
+    }
+
+    topSearchForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      performSongSearch(topSearchInput.value);
+    });
+
+    document.querySelectorAll(".sfilter-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        searchFilter = btn.dataset.sfilter || "all";
+        document.querySelectorAll(".sfilter-btn").forEach(b => {
+          b.className = "sfilter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white/5 text-emerald-200 border border-emerald-900";
+        });
+        btn.className = "sfilter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-600 text-white border border-emerald-500";
+        renderSearchResults();
+      });
+    });
+
+    searchSaveSetBtn.addEventListener("click", () => saveCurrentSetBtn.click());
+    searchGoQueueBtn.addEventListener("click", () => switchTab("queue"));
+
+    // API Key Modal handlers
+    apiKeyModalBtn.addEventListener("click", () => {
+      ytApiKeyInput.value = safeLoad(STORAGE_YT_KEY, "");
+      apiKeyModal.classList.remove("hidden");
+    });
+    closeApiKeyModalBtn.addEventListener("click", () => apiKeyModal.classList.add("hidden"));
+    saveApiKeyBtn.addEventListener("click", () => {
+      const k = ytApiKeyInput.value.trim();
+      safeSave(STORAGE_YT_KEY, k);
+      apiKeyModal.classList.add("hidden");
+      showToast(k ? "บันทึก YouTube API Key เรียบร้อย พร้อมค้นหาแบบเร็วที่สุด!" : "ล้าง API Key แล้ว กลับไปใช้ระบบค้นหาฟรีอัตโนมัติ");
+    });
+    clearApiKeyBtn.addEventListener("click", () => {
+      ytApiKeyInput.value = "";
+      safeSave(STORAGE_YT_KEY, "");
+      apiKeyModal.classList.add("hidden");
+      showToast("ล้าง YouTube API Key แล้ว");
+    });
 
     // Playback Controls
     quickStartBtn.addEventListener("click", () => {
